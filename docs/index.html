@@ -110,7 +110,16 @@
   .chartcard { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin: 12px 0; }
   .chartcard h3 { font-size: 15px; font-weight: 650; margin: 0 0 2px; }
   .chartcard .cap { font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px; }
-  .cardhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; justify-content: space-between; }
+  .cardhead { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 16px; justify-content: space-between; }
+  .rightctl { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .copybtns { display: flex; gap: 6px; align-items: center; }
+  .cbtn {
+    font: inherit; font-size: 12px; padding: 4px 11px; cursor: pointer;
+    border: 1px solid var(--border); border-radius: 7px;
+    background: var(--surface-1); color: var(--text-secondary); white-space: nowrap;
+  }
+  .cbtn:hover { color: var(--text-primary); border-color: var(--baseline); }
+  .cbtn.ok { color: var(--good-text); border-color: var(--good-text); }
   .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
   @media (max-width: 860px) { .row2 { grid-template-columns: 1fr; } }
   .row2 .chartcard { margin: 0; }
@@ -172,11 +181,22 @@
 
 <div class="fundhead" id="fundHead"></div>
 
+<div class="copybtns" style="justify-content: flex-end; margin-bottom: 6px;">
+  <button class="cbtn" data-copy="kpi-data">Copy data</button>
+</div>
 <div class="kpis" id="kpis"></div>
 
 <div class="chartcard">
-  <h3>Cumulative return vs benchmark</h3>
-  <div class="cap" id="lineCap"></div>
+  <div class="cardhead">
+    <div>
+      <h3>Cumulative return vs benchmark</h3>
+      <div class="cap" id="lineCap"></div>
+    </div>
+    <div class="copybtns">
+      <button class="cbtn" data-copy="line-img">Copy image</button>
+      <button class="cbtn" data-copy="line-data">Copy data</button>
+    </div>
+  </div>
   <div class="legend">
     <span class="key"><span class="line" style="border-color: var(--slot-1)"></span>Fund (net)</span>
     <span class="key"><span class="line" style="border-color: var(--context)"></span>Benchmark</span>
@@ -193,11 +213,17 @@
       <h3>Asset allocation</h3>
       <div class="cap" id="allocCap"></div>
     </div>
-    <div class="seg small" id="segAlloc">
-      <button aria-pressed="true" data-v="type">Asset type</button>
-      <button aria-pressed="false" data-v="secClass">Security class</button>
-      <button aria-pressed="false" data-v="currency">Currency</button>
-      <button aria-pressed="false" data-v="geo">Geography</button>
+    <div class="rightctl">
+      <div class="seg small" id="segAlloc">
+        <button aria-pressed="true" data-v="type">Asset type</button>
+        <button aria-pressed="false" data-v="secClass">Security class</button>
+        <button aria-pressed="false" data-v="currency">Currency</button>
+        <button aria-pressed="false" data-v="geo">Geography</button>
+      </div>
+      <div class="copybtns">
+        <button class="cbtn" data-copy="alloc-img">Copy image</button>
+        <button class="cbtn" data-copy="alloc-table">Copy table</button>
+      </div>
     </div>
   </div>
   <div class="legend" id="allocLegend"></div>
@@ -210,16 +236,32 @@
 
 <div class="row2">
   <div class="chartcard">
-    <h3>Top 10 contributors</h3>
-    <div class="cap" id="contribCap"></div>
+    <div class="cardhead">
+      <div>
+        <h3>Top 10 contributors</h3>
+        <div class="cap" id="contribCap"></div>
+      </div>
+      <div class="copybtns">
+        <button class="cbtn" data-copy="contrib-img">Copy image</button>
+        <button class="cbtn" data-copy="contrib-data">Copy data</button>
+      </div>
+    </div>
     <div class="chartbox">
       <svg id="contribChart" width="100%" role="img" aria-label="Top ten contributors to fund return"></svg>
       <div class="tip" id="contribTip"></div>
     </div>
   </div>
   <div class="chartcard">
-    <h3>Top 10 detractors</h3>
-    <div class="cap" id="detractCap"></div>
+    <div class="cardhead">
+      <div>
+        <h3>Top 10 detractors</h3>
+        <div class="cap" id="detractCap"></div>
+      </div>
+      <div class="copybtns">
+        <button class="cbtn" data-copy="detract-img">Copy image</button>
+        <button class="cbtn" data-copy="detract-data">Copy data</button>
+      </div>
+    </div>
     <div class="chartbox">
       <svg id="detractChart" width="100%" role="img" aria-label="Top ten detractors from fund return"></svg>
       <div class="tip" id="detractTip"></div>
@@ -228,23 +270,45 @@
 </div>
 
 <div class="chartcard">
-  <h3>Top 10 holdings</h3>
-  <div class="cap" id="holdCap"></div>
+  <div class="cardhead">
+    <div>
+      <h3>Top 10 holdings</h3>
+      <div class="cap" id="holdCap"></div>
+    </div>
+    <div class="copybtns">
+      <button class="cbtn" data-copy="hold-table">Copy table</button>
+    </div>
+  </div>
   <div class="scrollx"><table class="t" id="holdTable"></table></div>
 </div>
 
 <div class="row2">
   <div class="chartcard">
-    <h3>AUM trend</h3>
-    <div class="cap" id="aumCap"></div>
+    <div class="cardhead">
+      <div>
+        <h3>AUM trend</h3>
+        <div class="cap" id="aumCap"></div>
+      </div>
+      <div class="copybtns">
+        <button class="cbtn" data-copy="aum-img">Copy image</button>
+        <button class="cbtn" data-copy="aum-data">Copy data</button>
+      </div>
+    </div>
     <div class="chartbox">
       <svg id="aumChart" width="100%" height="228" role="img" aria-label="Assets under management by month"></svg>
       <div class="tip" id="aumTip"></div>
     </div>
   </div>
   <div class="chartcard">
-    <h3>Performance summary</h3>
-    <div class="cap">Net of fees, vs the fund's benchmark — sample data</div>
+    <div class="cardhead">
+      <div>
+        <h3>Performance summary</h3>
+        <div class="cap">Net of fees, vs the fund's benchmark — sample data</div>
+      </div>
+      <div class="copybtns">
+        <button class="cbtn" data-copy="perf-table">Copy table</button>
+      </div>
+    </div>
     <div class="scrollx"><table class="t" id="perfTable"></table></div>
   </div>
 </div>
@@ -912,12 +976,175 @@ function renderPerf(s) {
   t.appendChild(tb);
 }
 
+/* =============== Copy: tables, data, chart images =============== */
+const FONT_STACK = "'Segoe UI', system-ui, Arial, Helvetica, sans-serif";
+
+function flashBtn(btn, ok) {
+  const orig = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  btn.textContent = ok ? "Copied ✓" : "Copy failed";
+  btn.classList.toggle("ok", ok);
+  setTimeout(() => { btn.textContent = orig; btn.classList.remove("ok"); }, 1600);
+}
+
+/* Rows (array of arrays) → clipboard as TSV + HTML table (pastes into Excel/e-mail) */
+async function copyRows(rows, title) {
+  const clean = s => String(s).replace(/−/g, "-").replace(/[▲▼]\s?/g, "");
+  const tsv = (title ? title + "\n" : "") + rows.map(r => r.map(clean).join("\t")).join("\n");
+  const esc = s => clean(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const html =
+    (title ? "<p><b>" + esc(title) + "</b></p>" : "") +
+    "<table border='1' cellspacing='0' cellpadding='3'>" +
+    rows.map((r, i) => "<tr>" + r.map(c =>
+      (i === 0 ? "<th>" + esc(c) + "</th>" : "<td>" + esc(c) + "</td>")).join("") + "</tr>").join("") +
+    "</table>";
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      "text/plain": new Blob([tsv], { type: "text/plain" }),
+      "text/html": new Blob([html], { type: "text/html" })
+    })]);
+  } catch (e) {
+    await navigator.clipboard.writeText(tsv); // plain-text fallback
+  }
+}
+
+function rowsFromTable(tableEl) {
+  return Array.from(tableEl.querySelectorAll("tr")).map(tr =>
+    Array.from(tr.querySelectorAll("th, td")).map(c => c.textContent.trim()));
+}
+
+/* Compose an SVG chart into a PNG (title + caption + legend baked in) */
+function chartPng(svgEl, title, cap, legendItems) {
+  return new Promise((resolve, reject) => {
+    const vb = svgEl.viewBox.baseVal;
+    const W = vb.width, H = vb.height;
+    const clone = svgEl.cloneNode(true);
+    clone.setAttribute("xmlns", SVGNS);
+    clone.setAttribute("width", W);
+    clone.setAttribute("height", H);
+    clone.setAttribute("style", "font-family:" + FONT_STACK);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: "image/svg+xml" }));
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const pad = 18, titleH = title ? 24 : 0, capH = cap ? 20 : 0;
+      const legH = legendItems && legendItems.length ? 26 : 0;
+      const totW = Math.max(W + pad * 2, 320), totH = pad + titleH + capH + H + legH + pad;
+      const scale = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = totW * scale; canvas.height = totH * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+      ctx.fillStyle = css("--surface-1");
+      ctx.fillRect(0, 0, totW, totH);
+      let ty = pad;
+      if (title) {
+        ctx.fillStyle = css("--text-primary");
+        ctx.font = "650 14px " + FONT_STACK;
+        ctx.fillText(title, pad, ty + 12); ty += titleH;
+      }
+      if (cap) {
+        ctx.fillStyle = css("--text-muted");
+        ctx.font = "12px " + FONT_STACK;
+        ctx.fillText(cap, pad, ty + 10); ty += capH;
+      }
+      ctx.drawImage(img, pad, ty, W, H); ty += H;
+      if (legH) {
+        let lx = pad;
+        legendItems.forEach(it => {
+          ctx.fillStyle = it.color;
+          ctx.fillRect(lx, ty + 8, 10, 10);
+          ctx.fillStyle = css("--text-secondary");
+          ctx.font = "12px " + FONT_STACK;
+          ctx.fillText(it.label, lx + 15, ty + 17);
+          lx += 15 + ctx.measureText(it.label).width + 18;
+        });
+      }
+      canvas.toBlob(b => b ? resolve(b) : reject(new Error("toBlob failed")), "image/png");
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("svg rasterize failed")); };
+    img.src = url;
+  });
+}
+
+async function copyChartImage(svgId, title, cap, legendItems) {
+  const blob = await chartPng(document.getElementById(svgId), title, cap, legendItems);
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+  } catch (e) {
+    // clipboard image blocked (browser/permission) → download the PNG instead
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = title.replace(/[^\w-]+/g, "_").toLowerCase() + ".png";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+}
+
+const capText = id => document.getElementById(id).textContent;
+
+const COPY_ACTIONS = {
+  "kpi-data": () => {
+    const rows = [["Metric", "Value", "Note"]];
+    document.querySelectorAll("#kpis .kpi").forEach(k => rows.push([
+      k.querySelector(".label").textContent,
+      k.querySelector(".value").textContent,
+      k.querySelector(".sub").textContent
+    ]));
+    return copyRows(rows, fund().name + " — key figures, as at Jun-2026 (sample data)");
+  },
+  "line-data": () => {
+    const rows = [["Month", "Fund cumulative %", "Benchmark cumulative %"]];
+    MONTHS.forEach((mo, i) => rows.push([mo, currentSeries.portCum[i].toFixed(2), currentSeries.benchCum[i].toFixed(2)]));
+    return copyRows(rows, fund().name + " — cumulative return vs " + fund().bench + " (sample data)");
+  },
+  "line-img": () => copyChartImage("lineChart",
+    fund().name + " — cumulative return vs benchmark", capText("lineCap"),
+    [{ label: "Fund (net)", color: css("--slot-1") }, { label: "Benchmark", color: css("--context") }]),
+  "alloc-table": () => copyRows(rowsFromTable(document.getElementById("allocTable")),
+    fund().name + " — asset allocation by " + VIEW_LABEL[allocView] + " (sample data)"),
+  "alloc-img": () => {
+    const raw = fund().alloc[allocView];
+    const legend = raw.map(([name], i) => ({ label: name, color: css(SLOTS[i % SLOTS.length]) }));
+    return copyChartImage("allocChart",
+      fund().name + " — asset allocation by " + VIEW_LABEL[allocView], capText("allocCap"), legend);
+  },
+  "contrib-data": () => copyRows(
+    [["Security", "Country", "Security class", "Contribution 12M (bps)"]]
+      .concat(currentPos.contributors.map(r => [r.name, r.country, r.secClass, r.bps.toFixed(1)])),
+    fund().name + " — top 10 contributors (sample data)"),
+  "contrib-img": () => copyChartImage("contribChart",
+    fund().name + " — top 10 contributors", capText("contribCap"), null),
+  "detract-data": () => copyRows(
+    [["Security", "Country", "Security class", "Contribution 12M (bps)"]]
+      .concat(currentPos.detractors.map(r => [r.name, r.country, r.secClass, r.bps.toFixed(1)])),
+    fund().name + " — top 10 detractors (sample data)"),
+  "detract-img": () => copyChartImage("detractChart",
+    fund().name + " — top 10 detractors", capText("detractCap"), null),
+  "hold-table": () => copyRows(rowsFromTable(document.getElementById("holdTable")),
+    fund().name + " — top 10 holdings (sample data)"),
+  "aum-data": () => {
+    const rows = [["Month", "Closing AUM (" + fund().ccy + ")"]];
+    MONTHS.forEach((mo, i) => rows.push([mo, String(Math.round(currentSeries.aum[i]))]));
+    return copyRows(rows, fund().name + " — AUM trend (sample data)");
+  },
+  "aum-img": () => copyChartImage("aumChart",
+    fund().name + " — AUM trend", capText("aumCap"), null),
+  "perf-table": () => copyRows(rowsFromTable(document.getElementById("perfTable")),
+    fund().name + " — performance summary vs " + fund().bench + " (sample data)")
+};
+
+document.querySelectorAll(".cbtn").forEach(btn => btn.addEventListener("click", async () => {
+  try { await COPY_ACTIONS[btn.dataset.copy](); flashBtn(btn, true); }
+  catch (e) { flashBtn(btn, false); }
+}));
+
 /* =============== Render all =============== */
-let currentSeries = null;
+let currentSeries = null, currentPos = null;
 function renderAll() {
   const f = fund();
   currentSeries = series(f);
   const pos = positions(f);
+  currentPos = pos;
   renderHead(); renderKpis(currentSeries); renderLine(currentSeries);
   renderAlloc(currentSeries);
   // common scale across both contribution cards so bar lengths compare honestly
