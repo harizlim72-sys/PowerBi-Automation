@@ -1,0 +1,154 @@
+// ============================================================================
+// Starter DAX measure library — asset management performance reporting
+// Model assumptions (see docs/DESIGN.md):
+//   FactReturns[NetReturn], FactReturns[GrossReturn], FactReturns[BenchmarkReturn]
+//     are MONTHLY decimal returns (0.0123 = 1.23%) from the performance system.
+//   FactAUMFlows[OpeningAUM], [ClosingAUM], [Subscriptions], [Redemptions]
+//   DimDate marked as date table; DimPortfolio[InceptionDate] present.
+// Principle: official returns are computed upstream; DAX chain-links,
+// annualises and compares — it never re-derives the official return.
+// ============================================================================
+
+// ---- Base returns ----------------------------------------------------------
+
+Return % =
+AVERAGE ( FactReturns[NetReturn] )
+// grain is portfolio × month, so AVERAGE = the single monthly value at leaf level
+
+Benchmark Return % =
+AVERAGE ( FactReturns[BenchmarkReturn] )
+
+// ---- Chain-linked (geometric) cumulative returns ---------------------------
+
+Cumulative Return % =
+VAR t =
+    PRODUCTX (
+        VALUES ( DimDate[MonthKey] ),
+        1 + CALCULATE ( AVERAGE ( FactReturns[NetReturn] ) )
+    )
+RETURN
+    IF ( NOT ISBLANK ( t ), t - 1 )
+
+Benchmark Cumulative % =
+VAR t =
+    PRODUCTX (
+        VALUES ( DimDate[MonthKey] ),
+        1 + CALCULATE ( AVERAGE ( FactReturns[BenchmarkReturn] ) )
+    )
+RETURN
+    IF ( NOT ISBLANK ( t ), t - 1 )
+
+Excess Return % =
+[Cumulative Return %] - [Benchmark Cumulative %]
+
+Excess Return bps =
+[Excess Return %] * 10000
+
+// ---- Rolling windows --------------------------------------------------------
+
+Return 1Y % =
+CALCULATE (
+    [Cumulative Return %],
+    DATESINPERIOD ( DimDate[Date], MAX ( DimDate[Date] ), -12, MONTH )
+)
+
+Return 3Y pa % =
+VAR cum =
+    CALCULATE (
+        [Cumulative Return %],
+        DATESINPERIOD ( DimDate[Date], MAX ( DimDate[Date] ), -36, MONTH )
+    )
+RETURN
+    IF ( NOT ISBLANK ( cum ), ( 1 + cum ) ^ ( 1 / 3 ) - 1 )
+
+Return 5Y pa % =
+VAR cum =
+    CALCULATE (
+        [Cumulative Return %],
+        DATESINPERIOD ( DimDate[Date], MAX ( DimDate[Date] ), -60, MONTH )
+    )
+RETURN
+    IF ( NOT ISBLANK ( cum ), ( 1 + cum ) ^ ( 1 / 5 ) - 1 )
+
+Return SI pa % =
+// since inception, annualised; respects each portfolio's own inception date
+VAR inception = MIN ( DimPortfolio[InceptionDate] )
+VAR asAt = MAX ( DimDate[Date] )
+VAR months =
+    DATEDIFF ( inception, asAt, MONTH ) + 1
+VAR cum =
+    CALCULATE (
+        [Cumulative Return %],
+        DATESBETWEEN ( DimDate[Date], inception, asAt )
+    )
+RETURN
+    IF (
+        NOT ISBLANK ( cum ),
+        IF ( months <= 12, cum, ( 1 + cum ) ^ ( 12 / months ) - 1 )
+    )
+
+// ---- Risk -------------------------------------------------------------------
+
+Tracking Error % =
+// annualised stdev of monthly excess, default 36-month window
+VAR window =
+    DATESINPERIOD ( DimDate[Date], MAX ( DimDate[Date] ), -36, MONTH )
+VAR monthlyExcess =
+    CALCULATETABLE (
+        ADDCOLUMNS (
+            VALUES ( DimDate[MonthKey] ),
+            "@ex",
+                CALCULATE ( AVERAGE ( FactReturns[NetReturn] ) )
+                    - CALCULATE ( AVERAGE ( FactReturns[BenchmarkReturn] ) )
+        ),
+        window
+    )
+RETURN
+    STDEVX.S ( monthlyExcess, [@ex] ) * SQRT ( 12 )
+
+Information Ratio =
+VAR te = [Tracking Error %]
+VAR annExcess =
+    CALCULATE (
+        [Return 3Y pa %]
+            - VAR bcum =
+                CALCULATE (
+                    [Benchmark Cumulative %],
+                    DATESINPERIOD ( DimDate[Date], MAX ( DimDate[Date] ), -36, MONTH )
+                )
+              RETURN IF ( NOT ISBLANK ( bcum ), ( 1 + bcum ) ^ ( 1 / 3 ) - 1 )
+    )
+RETURN
+    DIVIDE ( annExcess, te )
+
+// ---- AUM & flows ------------------------------------------------------------
+
+Total AUM =
+CALCULATE (
+    SUM ( FactAUMFlows[ClosingAUM] ),
+    LASTDATE ( DimDate[Date] )
+)
+
+Net Flow =
+SUM ( FactAUMFlows[Subscriptions] ) - SUM ( FactAUMFlows[Redemptions] )
+
+Net Flow % of Opening =
+DIVIDE ( [Net Flow], SUM ( FactAUMFlows[OpeningAUM] ) )
+
+AUM Bridge Check =
+// DQ helper: opening + net flow + performance effect − closing; expect ~0
+SUM ( FactAUMFlows[OpeningAUM] ) + [Net Flow]
+    + SUMX (
+        FactAUMFlows,
+        FactAUMFlows[OpeningAUM] * CALCULATE ( AVERAGE ( FactReturns[NetReturn] ) )
+    )
+    - SUM ( FactAUMFlows[ClosingAUM] )
+
+// ---- Flags for exceptions page ----------------------------------------------
+
+Underperformance Flag =
+IF ( [Excess Return bps] < -25, 1, 0 )
+// threshold to be agreed with the performance team
+
+Portfolios Underperforming =
+SUMX ( VALUES ( DimPortfolio[PortfolioKey] ), [Underperformance Flag] )

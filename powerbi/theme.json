@@ -1,0 +1,35 @@
+{
+  "name": "AM Performance Reporting",
+  "dataColors": [
+    "#2A78D6",
+    "#1BAF7A",
+    "#EDA100",
+    "#008300",
+    "#4A3AA7",
+    "#E34948",
+    "#E87BA4",
+    "#EB6834"
+  ],
+  "good": "#0CA30C",
+  "neutral": "#EDA100",
+  "bad": "#D03B3B",
+  "maximum": "#0D366B",
+  "center": "#F0EFEC",
+  "minimum": "#CDE2FB",
+  "background": "#FCFCFB",
+  "foreground": "#0B0B0B",
+  "tableAccent": "#2A78D6",
+  "textClasses": {
+    "title": { "fontSize": 14, "fontFace": "Segoe UI Semibold", "color": "#0B0B0B" },
+    "label": { "fontSize": 10, "fontFace": "Segoe UI", "color": "#52514E" },
+    "callout": { "fontSize": 32, "fontFace": "Segoe UI Semibold", "color": "#0B0B0B" }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [{ "color": { "solid": { "color": "#FCFCFB" } }, "transparency": 0 }],
+        "border": [{ "show": true, "color": { "solid": { "color": "#E1E0D9" } }, "radius": 8 }]
+      }
+    }
+  }
+}

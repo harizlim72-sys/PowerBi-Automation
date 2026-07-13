@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asset Management Performance Automation — Power BI Design Draft</title>
+<style>
+  :root {
+    --surface-1: #fcfcfb;
+    --page: #f9f9f7;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #898781;
+    --grid: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --series-1: #2a78d6;        /* portfolio / positive pole */
+    --series-neg: #e34948;      /* negative pole (diverging) */
+    --context: #b3b1a9;         /* de-emphasis (benchmark) */
+    --wash: rgba(42,120,214,0.10);
+    --good: #0ca30c;
+    --good-text: #006300;
+    --warning: #fab219;
+    --critical: #d03b3b;
+    --chip: #efeeea;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface-1: #1a1a19;
+      --page: #0d0d0d;
+      --text-primary: #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted: #898781;
+      --grid: #2c2c2a;
+      --baseline: #383835;
+      --border: rgba(255,255,255,0.10);
+      --series-1: #3987e5;
+      --series-neg: #e66767;
+      --context: #6b6a64;
+      --wash: rgba(57,135,229,0.12);
+      --good: #0ca30c;
+      --good-text: #0ca30c;
+      --critical: #d03b3b;
+      --chip: #262624;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--page);
+    color: var(--text-primary);
+    line-height: 1.55;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 24px 80px; }
+  header h1 { font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
+  header .sub { color: var(--text-secondary); margin-top: 6px; max-width: 70ch; }
+  header .meta { color: var(--text-muted); font-size: 13px; margin-top: 10px; }
+
+  nav.tabs {
+    display: flex; flex-wrap: wrap; gap: 4px;
+    margin: 28px 0 24px; border-bottom: 1px solid var(--grid); padding-bottom: 0;
+  }
+  nav.tabs button {
+    font: inherit; font-size: 14px; color: var(--text-secondary);
+    background: none; border: none; border-bottom: 2px solid transparent;
+    padding: 8px 12px 10px; cursor: pointer;
+  }
+  nav.tabs button:hover { color: var(--text-primary); }
+  nav.tabs button[aria-selected="true"] {
+    color: var(--text-primary); font-weight: 600;
+    border-bottom-color: var(--series-1);
+  }
+  section.panel { display: none; }
+  section.panel.active { display: block; }
+  h2 { font-size: 19px; font-weight: 650; margin: 26px 0 10px; }
+  h2:first-child { margin-top: 0; }
+  h3 { font-size: 15px; font-weight: 650; margin: 18px 0 8px; }
+  p { margin: 8px 0; color: var(--text-secondary); max-width: 78ch; }
+  p strong, li strong { color: var(--text-primary); }
+  ul, ol { margin: 8px 0 8px 22px; color: var(--text-secondary); }
+  li { margin: 4px 0; }
+
+  .card {
+    background: var(--surface-1); border: 1px solid var(--border);
+    border-radius: 10px; padding: 18px 20px; margin: 14px 0;
+  }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+
+  table.doc {
+    width: 100%; border-collapse: collapse; font-size: 13.5px; margin: 10px 0;
+  }
+  table.doc th {
+    text-align: left; color: var(--text-muted); font-weight: 600;
+    border-bottom: 1px solid var(--grid); padding: 7px 10px 7px 0;
+  }
+  table.doc td {
+    border-bottom: 1px solid var(--grid); padding: 7px 10px 7px 0;
+    color: var(--text-secondary); vertical-align: top;
+  }
+  table.doc td:first-child { color: var(--text-primary); font-weight: 550; white-space: nowrap; }
+  .scrollx { overflow-x: auto; }
+
+  /* Architecture flow */
+  .flow { display: flex; align-items: stretch; gap: 0; overflow-x: auto; padding: 6px 0; }
+  .stage { min-width: 168px; flex: 1; }
+  .stage h4 {
+    font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-muted); margin-bottom: 8px;
+  }
+  .node {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; margin: 6px 0; font-size: 13px;
+  }
+  .node .t { font-weight: 600; color: var(--text-primary); }
+  .node .d { color: var(--text-muted); font-size: 12px; margin-top: 2px; }
+  .arrow {
+    align-self: center; color: var(--text-muted); font-size: 18px; padding: 0 10px;
+    flex: none; margin-top: 20px;
+  }
+
+  /* Star schema */
+  .schema { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 12px; align-items: start; }
+  .tbl {
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+    font-size: 12.5px; overflow: hidden; margin-bottom: 12px;
+  }
+  .tbl .hd {
+    padding: 6px 10px; font-weight: 650; color: var(--text-primary);
+    border-bottom: 1px solid var(--grid); background: var(--chip);
+  }
+  .tbl.fact .hd { border-left: 3px solid var(--series-1); }
+  .tbl.dim .hd { border-left: 3px solid var(--baseline); }
+  .tbl ul { list-style: none; margin: 0; padding: 6px 10px; color: var(--text-secondary); }
+  .tbl li { margin: 2px 0; }
+
+  /* Cadence timeline */
+  .timeline { display: flex; gap: 10px; overflow-x: auto; padding: 4px 0; }
+  .day {
+    flex: 1; min-width: 150px; background: var(--surface-1);
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+  }
+  .day .bd { font-size: 12px; font-weight: 700; color: var(--series-1); }
+  .day .ttl { font-weight: 600; font-size: 13.5px; margin: 3px 0; }
+  .day .desc { font-size: 12.5px; color: var(--text-muted); }
+  .badge {
+    display: inline-block; font-size: 11.5px; font-weight: 600; border-radius: 999px;
+    padding: 1px 9px; background: var(--chip); color: var(--text-secondary); margin-left: 6px;
+  }
+
+  /* ---- Dashboard mockup ---- */
+  .filters {
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    margin: 4px 0 16px;
+  }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface-1); }
+  .seg button {
+    font: inherit; font-size: 13px; padding: 6px 14px; border: none; background: none;
+    color: var(--text-secondary); cursor: pointer;
+  }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button[aria-pressed="true"] { background: var(--wash); color: var(--text-primary); font-weight: 600; }
+  .filters .lbl { font-size: 12.5px; color: var(--text-muted); }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .kpi .label { font-size: 12.5px; color: var(--text-muted); }
+  .kpi .value { font-size: 27px; font-weight: 650; margin-top: 2px; }
+  .kpi .delta { font-size: 12.5px; margin-top: 2px; }
+  .kpi .delta.up { color: var(--good-text); }
+  .kpi .delta.down { color: var(--critical); }
+  .kpi .status { font-size: 12.5px; margin-top: 2px; color: var(--text-secondary); }
+
+  .chartcard { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin: 12px 0; }
+  .chartcard h3 { margin: 0 0 2px; }
+  .chartcard .cap { font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px; }
+  .legend { display: flex; gap: 16px; font-size: 12.5px; color: var(--text-secondary); margin: 4px 0 6px; }
+  .legend .key { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .line { width: 16px; height: 0; border-top: 2px solid; border-radius: 2px; }
+  .chartbox { position: relative; }
+  svg text { font-family: inherit; }
+
+  .tip {
+    position: absolute; pointer-events: none; z-index: 5; display: none;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.12); padding: 8px 11px; font-size: 12.5px;
+    min-width: 150px;
+  }
+  .tip .tdate { color: var(--text-muted); margin-bottom: 4px; }
+  .tip .row { display: flex; align-items: center; gap: 7px; margin: 2px 0; }
+  .tip .k { width: 14px; height: 0; border-top: 2px solid; border-radius: 2px; flex: none; }
+  .tip .v { font-weight: 650; color: var(--text-primary); margin-left: auto; }
+  .tip .n { color: var(--text-secondary); }
+
+  table.perf { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.perf th {
+    text-align: right; font-weight: 600; color: var(--text-muted);
+    border-bottom: 1px solid var(--grid); padding: 6px 10px;
+  }
+  table.perf th:first-child, table.perf td:first-child { text-align: left; padding-left: 0; }
+  table.perf td {
+    text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--grid);
+    font-variant-numeric: tabular-nums; color: var(--text-secondary);
+  }
+  table.perf td:first-child { color: var(--text-primary); font-weight: 550; }
+  table.perf td.pos { color: var(--good-text); }
+  table.perf td.neg { color: var(--critical); }
+
+  details.tblview { margin-top: 10px; }
+  details.tblview summary { font-size: 12.5px; color: var(--text-muted); cursor: pointer; }
+
+  .roadmap { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+  .phase { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .phase .ph { font-size: 12px; font-weight: 700; color: var(--series-1); text-transform: uppercase; letter-spacing: 0.05em; }
+  .phase h4 { font-size: 14.5px; margin: 4px 0 6px; }
+  .phase ul { font-size: 12.5px; margin-left: 18px; }
+  .phase .wk { font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+
+  footer { margin-top: 40px; font-size: 12.5px; color: var(--text-muted); border-top: 1px solid var(--grid); padding-top: 14px; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.92em; background: var(--chip); padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Asset Management Performance Automation with Power BI</h1>
+  <div class="sub">Design draft for automating monthly and quarterly performance reporting across
+    segregated mandates and wholesale funds — from source data to client-ready distribution, with zero manual copy-paste.</div>
+  <div class="meta">Draft v0.1 · All figures on this page are illustrative sample data, not actual performance.</div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" aria-selected="true" data-tab="overview">Overview</button>
+  <button role="tab" aria-selected="false" data-tab="architecture">Architecture</button>
+  <button role="tab" aria-selected="false" data-tab="datamodel">Data Model</button>
+  <button role="tab" aria-selected="false" data-tab="cadence">Automation Cadence</button>
+  <button role="tab" aria-selected="false" data-tab="mockup">Dashboard Mockup</button>
+  <button role="tab" aria-selected="false" data-tab="governance">Governance</button>
+  <button role="tab" aria-selected="false" data-tab="roadmap">Roadmap</button>
+</nav>
+
+<!-- ================= OVERVIEW ================= -->
+<section class="panel active" id="overview">
+  <h2>Objective</h2>
+  <p>Replace the manual monthly and quarterly performance-reporting cycle with an automated Power BI pipeline.
+     One governed dataset feeds every output: internal dashboards, investment-committee packs, client mandate
+     reports, and wholesale fund factsheets. Data refreshes on schedule, validation gates catch errors before
+     anyone sees a number, and distribution happens automatically on business-day deadlines.</p>
+
+  <div class="grid2">
+    <div class="card">
+      <h3>Scope — two report books</h3>
+      <div class="scrollx"><table class="doc">
+        <tr><th></th><th>Mandates (segregated)</th><th>Wholesale funds</th></tr>
+        <tr><td>Audience</td><td>Institutional clients, consultants, IC</td><td>Distributors, sophisticated investors, IC</td></tr>
+        <tr><td>Cadence</td><td>Monthly flash + quarterly review pack</td><td>Monthly factsheet + quarterly commentary</td></tr>
+        <tr><td>Key measures</td><td>TWR vs mandate benchmark, excess return, tracking error, guideline compliance</td><td>NAV/unit, distribution yield, fund vs benchmark, peer quartile, fund size &amp; flows</td></tr>
+        <tr><td>Confidentiality</td><td>Strict — row-level security per client</td><td>Fund-level, shareable within licence limits</td></tr>
+      </table></div>
+    </div>
+    <div class="card">
+      <h3>Pain points today → target state</h3>
+      <div class="scrollx"><table class="doc">
+        <tr><th>Today (manual)</th><th>Target (automated)</th></tr>
+        <tr><td>Exports &amp; copy-paste from portfolio system into Excel packs</td><td>Scheduled ingestion into one governed semantic model</td></tr>
+        <tr><td>Each mandate pack rebuilt by hand every month</td><td>One report template, sliced per mandate by RLS + bookmarks</td></tr>
+        <tr><td>Numbers differ between packs (versioning drift)</td><td>Single source of truth; every output reads the same measures</td></tr>
+        <tr><td>Reporting lands BD+8 or later</td><td>Flash at BD+3, full pack at BD+5, quarterly pack week 2</td></tr>
+        <tr><td>Errors found by clients</td><td>Reconciliation &amp; data-quality gates block publication on failure</td></tr>
+      </table></div>
+    </div>
+  </div>
+
+  <h2>Design principles</h2>
+  <ul>
+    <li><strong>One semantic model, many faces.</strong> All measures (TWR, excess, tracking error, rolling windows) are defined once in DAX and reused by every dashboard, paginated report, and subscription.</li>
+    <li><strong>Calculation happens upstream where it must, in DAX where it can.</strong> Official returns come from the performance system (GIPS-compliant); Power BI chain-links, annualises, and compares — it never re-derives the official return.</li>
+    <li><strong>Automate the calendar, not just the refresh.</strong> Business-day-aware triggers (BD+1…BD+5) drive ingestion, validation, refresh, snapshot, and distribution.</li>
+    <li><strong>Publication is gated.</strong> If NAV reconciliation or benchmark completeness fails, distribution halts and the data team is alerted — a late report beats a wrong one.</li>
+    <li><strong>Everything versioned in Git.</strong> Reports and models kept as PBIP (Power BI Projects) in this repository; deployed Dev → Test → Prod via deployment pipelines.</li>
+  </ul>
+</section>
+
+<!-- ================= ARCHITECTURE ================= -->
+<section class="panel" id="architecture">
+  <h2>Target architecture</h2>
+  <p>Five stages, left to right. Each stage is independently testable, and the semantic model is the single
+     point every consumer reads from.</p>
+
+  <div class="card">
+    <div class="flow">
+      <div class="stage">
+        <h4>1 · Sources</h4>
+        <div class="node"><div class="t">Portfolio accounting</div><div class="d">Positions, transactions, AUM (custodian / fund accounting)</div></div>
+        <div class="node"><div class="t">Performance system</div><div class="d">Official TWR returns, composites (GIPS)</div></div>
+        <div class="node"><div class="t">Benchmark feeds</div><div class="d">Index vendor files (daily/monthly levels)</div></div>
+        <div class="node"><div class="t">Registry / TA</div><div class="d">Wholesale fund units, flows, distributions</div></div>
+        <div class="node"><div class="t">CRM &amp; static data</div><div class="d">Mandate terms, benchmarks, fees, client contacts</div></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stage">
+        <h4>2 · Ingestion &amp; staging</h4>
+        <div class="node"><div class="t">Dataflows Gen2 / Fabric pipelines</div><div class="d">Scheduled pulls: SFTP, APIs, SharePoint drops</div></div>
+        <div class="node"><div class="t">Lakehouse / SQL staging</div><div class="d">Bronze (raw) → Silver (conformed) tables</div></div>
+        <div class="node"><div class="t">Data-quality gates</div><div class="d">Row counts, NAV recon, benchmark completeness</div></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stage">
+        <h4>3 · Semantic model</h4>
+        <div class="node"><div class="t">Star schema</div><div class="d">Fact: returns, AUM &amp; flows, holdings. Dims: date, portfolio, benchmark…</div></div>
+        <div class="node"><div class="t">DAX measure library</div><div class="d">Chain-linked TWR, excess, TE, rolling 1/3/5Y, SI annualised</div></div>
+        <div class="node"><div class="t">Row-level security</div><div class="d">Client / mandate / internal roles</div></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stage">
+        <h4>4 · Reports</h4>
+        <div class="node"><div class="t">Executive dashboard</div><div class="d">Firm AUM, flows, performance heat-map</div></div>
+        <div class="node"><div class="t">Mandate report pages</div><div class="d">Interactive; one template, RLS-sliced</div></div>
+        <div class="node"><div class="t">Fund factsheets</div><div class="d">Paginated reports → pixel-perfect PDF</div></div>
+        <div class="node"><div class="t">Exceptions page</div><div class="d">Breaches, underperformance flags, DQ status</div></div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="stage">
+        <h4>5 · Distribution</h4>
+        <div class="node"><div class="t">Workspace app</div><div class="d">Internal self-service (IC, sales, PMs)</div></div>
+        <div class="node"><div class="t">Subscriptions &amp; Power Automate</div><div class="d">Scheduled email of packs/PDFs on BD triggers</div></div>
+        <div class="node"><div class="t">Teams / SharePoint embed</div><div class="d">Quarterly IC pack workspace</div></div>
+        <div class="node"><div class="t">Data alerts</div><div class="d">Breach &amp; DQ notifications to owners</div></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Platform choices &amp; alternatives</h2>
+  <div class="scrollx"><table class="doc">
+    <tr><th>Decision</th><th>Recommended</th><th>Alternative</th><th>Why</th></tr>
+    <tr><td>Storage/compute</td><td>Microsoft Fabric Lakehouse (F-capacity)</td><td>Azure SQL DB + Power BI Pro/PPU</td><td>Fabric unifies pipelines, storage and Power BI; SQL route is cheaper at small scale</td></tr>
+    <tr><td>Ingestion</td><td>Dataflows Gen2 + Data Factory pipelines</td><td>Power Query in-dataset</td><td>Staged ingestion is reusable and testable; in-dataset PQ couples ETL to one model</td></tr>
+    <tr><td>Client PDFs</td><td>Paginated reports (Report Builder)</td><td>Export interactive page to PDF</td><td>Factsheets need pixel-perfect, multi-page, parameterised output per fund/mandate</td></tr>
+    <tr><td>Orchestration</td><td>Power Automate + pipeline schedules</td><td>Manual refresh</td><td>Business-day logic, approval steps, and distribution need a workflow engine</td></tr>
+    <tr><td>Version control</td><td>PBIP + Git (this repo) + deployment pipelines</td><td>.pbix files on SharePoint</td><td>Diffable models, PR review, controlled promotion Dev→Test→Prod</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= DATA MODEL ================= -->
+<section class="panel" id="datamodel">
+  <h2>Star schema</h2>
+  <p>Facts hold thin numeric grains; dimensions carry every attribute users slice by. Mandates and wholesale
+     funds share <code>DimPortfolio</code> with a <code>PortfolioType</code> flag so the same measures serve both books.</p>
+
+  <div class="card">
+    <div class="schema">
+      <div>
+        <div class="tbl dim"><div class="hd">DimDate</div><ul>
+          <li>DateKey, Date, Month, Quarter, Year</li><li>IsBusinessDay, BDOfMonth</li><li>IsMonthEnd, IsQuarterEnd</li></ul></div>
+        <div class="tbl dim"><div class="hd">DimPortfolio</div><ul>
+          <li>PortfolioKey, PortfolioCode, Name</li><li>PortfolioType (Mandate / Wholesale)</li>
+          <li>Strategy, AssetClass, BaseCurrency</li><li>InceptionDate, ClientKey, BenchmarkKey</li></ul></div>
+        <div class="tbl dim"><div class="hd">DimClient</div><ul>
+          <li>ClientKey, ClientName, Segment</li><li>RLSUserPrincipal (for row-level security)</li></ul></div>
+      </div>
+      <div>
+        <div class="tbl fact"><div class="hd">FactReturns (grain: portfolio × month)</div><ul>
+          <li>DateKey, PortfolioKey, ShareClassKey</li><li>GrossReturn, NetReturn (official TWR)</li>
+          <li>BenchmarkReturn (resolved at load)</li></ul></div>
+        <div class="tbl fact"><div class="hd">FactAUMFlows (grain: portfolio × month)</div><ul>
+          <li>DateKey, PortfolioKey</li><li>OpeningAUM, ClosingAUM</li>
+          <li>Subscriptions, Redemptions, NetFlow</li><li>DistributionsPaid</li></ul></div>
+        <div class="tbl fact"><div class="hd">FactHoldings (grain: portfolio × security × month-end)</div><ul>
+          <li>DateKey, PortfolioKey, SecurityKey</li><li>MarketValue, Weight, Quantity</li></ul></div>
+      </div>
+      <div>
+        <div class="tbl dim"><div class="hd">DimBenchmark</div><ul>
+          <li>BenchmarkKey, IndexName, Vendor</li><li>Composite weights (for blended benchmarks)</li></ul></div>
+        <div class="tbl dim"><div class="hd">DimShareClass</div><ul>
+          <li>ShareClassKey, Class, FeeRate</li><li>DistributionPolicy</li></ul></div>
+        <div class="tbl dim"><div class="hd">DimSecurity</div><ul>
+          <li>SecurityKey, Name, AssetClass</li><li>Sector, Country, Rating</li></ul></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Measure library (defined once, reused everywhere)</h2>
+  <div class="scrollx"><table class="doc">
+    <tr><th>Measure</th><th>Logic</th><th>Notes</th></tr>
+    <tr><td>Return %</td><td>Sum of monthly official TWR context</td><td>Never recomputed from NAVs in DAX</td></tr>
+    <tr><td>Cumulative Return %</td><td>Chain-link: <code>PRODUCTX(1+r) − 1</code> over the selected window</td><td>Geometric, handles any date slice</td></tr>
+    <tr><td>Excess Return</td><td>Portfolio − Benchmark (chain-linked)</td><td>Arithmetic excess; geometric variant available</td></tr>
+    <tr><td>Rolling 1Y / 3Y / 5Y</td><td><code>DATESINPERIOD</code> windows, annualised where &gt; 1Y</td><td>Quarterly pack standard table</td></tr>
+    <tr><td>Since-Inception p.a.</td><td>Chain-link from <code>InceptionDate</code>, annualised</td><td>Respects each portfolio's inception</td></tr>
+    <tr><td>Tracking Error</td><td>StdDev of monthly excess × √12</td><td>36-month window default</td></tr>
+    <tr><td>Information Ratio</td><td>Annualised excess ÷ tracking error</td><td></td></tr>
+    <tr><td>Net Flow / AUM Δ</td><td>From FactAUMFlows</td><td>Bridges: opening + flows + performance = closing</td></tr>
+  </table></div>
+  <p>The full starter library ships in this repo at <code>powerbi/measures.dax</code>.</p>
+</section>
+
+<!-- ================= CADENCE ================= -->
+<section class="panel" id="cadence">
+  <h2>Monthly cycle <span class="badge">every month</span></h2>
+  <p>Business-day (BD) triggers, driven by the <code>DimDate</code> calendar via Power Automate. Each step only
+     fires when the previous gate passes.</p>
+  <div class="timeline">
+    <div class="day"><div class="bd">BD+1</div><div class="ttl">Ingest</div><div class="desc">Custodian, registry &amp; benchmark files land; pipelines load Bronze → Silver staging.</div></div>
+    <div class="day"><div class="bd">BD+2</div><div class="ttl">Validate</div><div class="desc">NAV reconciliation vs fund accounting; benchmark completeness; flow bridge check. Failures alert data team &amp; halt the cycle.</div></div>
+    <div class="day"><div class="bd">BD+3</div><div class="ttl">Refresh &amp; flash</div><div class="desc">Semantic model refresh; internal flash dashboard live; PM sign-off task issued.</div></div>
+    <div class="day"><div class="bd">BD+4</div><div class="ttl">Snapshot &amp; render</div><div class="desc">Month locked as an immutable snapshot; paginated factsheets/mandate packs rendered to PDF.</div></div>
+    <div class="day"><div class="bd">BD+5</div><div class="ttl">Distribute</div><div class="desc">Subscriptions send packs to clients/distributors; workspace app updated; archive to SharePoint.</div></div>
+  </div>
+
+  <h2>Quarterly additions <span class="badge">Mar / Jun / Sep / Dec</span></h2>
+  <ul>
+    <li><strong>Week 1:</strong> monthly cycle runs as normal; quarterly measures (rolling 3Y/5Y, attribution summary, peer quartiles) activate automatically on quarter-end dates.</li>
+    <li><strong>Week 2:</strong> PM commentary collected via a Power Apps / Forms input written back to the model (or a governed SharePoint list) — commentary appears inside the paginated pack, no copy-paste.</li>
+    <li><strong>Week 2–3:</strong> compliance review workflow (Power Automate approval); on approval the quarterly review packs and IC deck render and distribute.</li>
+  </ul>
+
+  <h2>Refresh &amp; trigger schedule</h2>
+  <div class="scrollx"><table class="doc">
+    <tr><th>Asset</th><th>Trigger</th><th>Frequency</th></tr>
+    <tr><td>Ingestion pipelines</td><td>File-arrival + BD+1 06:00 schedule</td><td>Daily (positions) / monthly (returns)</td></tr>
+    <tr><td>Data-quality checks</td><td>On pipeline completion</td><td>Every load</td></tr>
+    <tr><td>Semantic model refresh</td><td>Pipeline success signal (not blind clock)</td><td>Daily incremental; full on BD+3</td></tr>
+    <tr><td>Paginated PDF rendering</td><td>Power Automate after PM sign-off</td><td>Monthly BD+4; quarterly on approval</td></tr>
+    <tr><td>Email subscriptions</td><td>BD+5 08:00</td><td>Monthly / quarterly</td></tr>
+    <tr><td>Breach &amp; DQ alerts</td><td>Data alert thresholds</td><td>Real-time on refresh</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= MOCKUP ================= -->
+<section class="panel" id="mockup">
+  <h2>Interactive dashboard mockup</h2>
+  <p>A working sketch of the landing page the IC and reporting team would see. Toggle the book and cadence —
+     every tile, chart and table below re-renders against the same slice, exactly as the Power BI page would.
+     <strong>All figures are illustrative sample data.</strong></p>
+
+  <div class="filters" role="group" aria-label="Dashboard filters">
+    <span class="lbl">Book</span>
+    <div class="seg" id="segBook">
+      <button aria-pressed="true" data-v="mandates">Mandates</button>
+      <button aria-pressed="false" data-v="funds">Wholesale funds</button>
+    </div>
+    <span class="lbl">Cadence</span>
+    <div class="seg" id="segPeriod">
+      <button aria-pressed="true" data-v="monthly">Monthly</button>
+      <button aria-pressed="false" data-v="quarterly">Quarterly</button>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="chartcard">
+    <h3 id="lineTitle">Cumulative return vs benchmark</h3>
+    <div class="cap" id="lineCap"></div>
+    <div class="legend">
+      <span class="key"><span class="line" style="border-color: var(--series-1)"></span>Portfolio (composite)</span>
+      <span class="key"><span class="line" style="border-color: var(--context)"></span>Benchmark</span>
+    </div>
+    <div class="chartbox">
+      <svg id="lineChart" width="100%" height="260" role="img" aria-label="Cumulative return of portfolio versus benchmark"></svg>
+      <div class="tip" id="lineTip"></div>
+    </div>
+  </div>
+
+  <div class="chartcard">
+    <h3 id="barTitle">Excess return by portfolio</h3>
+    <div class="cap" id="barCap"></div>
+    <div class="chartbox">
+      <svg id="barChart" width="100%" height="240" role="img" aria-label="Excess return by portfolio, basis points, above or below benchmark"></svg>
+      <div class="tip" id="barTip"></div>
+    </div>
+  </div>
+
+  <div class="chartcard">
+    <h3>Performance summary</h3>
+    <div class="cap">Net of fees. Excess vs each portfolio's own benchmark. This table is the accessible twin of the charts above.</div>
+    <div class="scrollx">
+      <table class="perf" id="perfTable"></table>
+    </div>
+  </div>
+
+  <h2>What this page maps to in Power BI</h2>
+  <ul>
+    <li><strong>Filter row</strong> → slicers bound to <code>DimPortfolio[PortfolioType]</code> and a Monthly/Quarterly field parameter switching the date grain.</li>
+    <li><strong>KPI tiles</strong> → card visuals on <code>[Total AUM]</code>, <code>[Net Flow]</code>, <code>[Excess Return]</code>, and a breach-count measure with conditional status.</li>
+    <li><strong>Line chart</strong> → <code>[Cumulative Return %]</code> and <code>[Benchmark Cumulative %]</code> on one axis (never dual-axis).</li>
+    <li><strong>Diverging bar</strong> → <code>[Excess Return bps]</code> by portfolio, conditional format positive/negative.</li>
+    <li><strong>Table</strong> → the standard periods matrix reused in mandate packs and factsheets.</li>
+    <li><strong>Drill-through</strong> → right-click any portfolio → its full mandate page / fund factsheet page.</li>
+  </ul>
+</section>
+
+<!-- ================= GOVERNANCE ================= -->
+<section class="panel" id="governance">
+  <h2>Security</h2>
+  <div class="grid2">
+    <div class="card">
+      <h3>Row-level security roles</h3>
+      <div class="scrollx"><table class="doc">
+        <tr><th>Role</th><th>Sees</th></tr>
+        <tr><td>Internal — full</td><td>Everything (IC, performance team)</td></tr>
+        <tr><td>Portfolio manager</td><td>Own strategies across both books</td></tr>
+        <tr><td>Sales / distribution</td><td>Wholesale funds only; no client mandates</td></tr>
+        <tr><td>Client (external, if shared)</td><td>Own mandate(s) only via <code>DimClient[RLSUserPrincipal]</code></td></tr>
+      </table></div>
+      <p>Sensitivity labels on all datasets and reports; export-to-Excel disabled on client-facing apps.</p>
+    </div>
+    <div class="card">
+      <h3>Data-quality gates (block publication on failure)</h3>
+      <ul>
+        <li>NAV reconciliation: model AUM vs fund-accounting NAV within tolerance (e.g. 5 bps)</li>
+        <li>Flow bridge: opening + net flow + performance = closing, per portfolio</li>
+        <li>Benchmark completeness: a return for every portfolio-month; no stale index levels</li>
+        <li>Return outliers: |monthly return| &gt; threshold flagged for review, not auto-published</li>
+        <li>Row-count &amp; schema drift checks on every source load</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>Lifecycle &amp; change control</h2>
+  <ul>
+    <li><strong>This repository is the source of truth.</strong> Reports and semantic models stored as PBIP; every change lands via pull request.</li>
+    <li><strong>Deployment pipelines:</strong> Dev workspace → Test (UAT with performance team) → Prod. Rules rebind data-source parameters per stage.</li>
+    <li><strong>Immutable snapshots:</strong> once a month is signed off, the snapshot table is frozen; restatements create a new version with an audit note, never overwrite.</li>
+    <li><strong>Measure definitions documented</strong> alongside the code (<code>powerbi/measures.dax</code>) so performance, compliance and IT agree on one formula.</li>
+    <li><strong>Audit:</strong> workspace activity logs reviewed for external-share events; subscription recipient lists owned by client service, reviewed quarterly.</li>
+  </ul>
+
+  <h2>Licensing note</h2>
+  <p>Paginated reports and deployment pipelines require Premium/Fabric capacity or PPU. A pragmatic start:
+     PPU licences for the reporting team during Phase 1, moving to an F-capacity when factsheet automation
+     and broad internal viewing go live.</p>
+</section>
+
+<!-- ================= ROADMAP ================= -->
+<section class="panel" id="roadmap">
+  <h2>Delivery roadmap</h2>
+  <div class="roadmap">
+    <div class="phase">
+      <div class="ph">Phase 0</div><h4>Foundation</h4>
+      <ul>
+        <li>Confirm sources &amp; extract formats (custodian, performance system, registry, benchmarks)</li>
+        <li>Stand up workspaces (Dev/Test/Prod) + this Git repo with PBIP</li>
+        <li>Agree measure definitions with performance &amp; compliance</li>
+      </ul>
+      <div class="wk">~2–3 weeks</div>
+    </div>
+    <div class="phase">
+      <div class="ph">Phase 1</div><h4>Monthly flash — internal</h4>
+      <ul>
+        <li>Ingestion pipelines + staging + DQ gates</li>
+        <li>Semantic model v1 (returns, AUM/flows) + measure library</li>
+        <li>Executive dashboard &amp; exceptions page, BD+3 flash live</li>
+      </ul>
+      <div class="wk">~4–6 weeks</div>
+    </div>
+    <div class="phase">
+      <div class="ph">Phase 2</div><h4>Client-ready packs</h4>
+      <ul>
+        <li>Paginated mandate packs &amp; fund factsheets (PDF)</li>
+        <li>RLS, sign-off workflow, BD-triggered distribution</li>
+        <li>Quarterly commentary write-back</li>
+      </ul>
+      <div class="wk">~6–8 weeks</div>
+    </div>
+    <div class="phase">
+      <div class="ph">Phase 3</div><h4>Depth &amp; scale</h4>
+      <ul>
+        <li>Holdings &amp; attribution detail, peer/quartile feeds</li>
+        <li>Composite (GIPS) reporting views</li>
+        <li>Self-service layer for sales &amp; PMs; usage telemetry</li>
+      </ul>
+      <div class="wk">ongoing</div>
+    </div>
+  </div>
+
+  <h2>Success criteria</h2>
+  <ul>
+    <li>Monthly flash available BD+3, full packs distributed BD+5, quarterly packs by week 3 — measured every cycle.</li>
+    <li>Zero manual copy-paste steps in the production of any recurring pack.</li>
+    <li>Every published number traceable to a source load and a versioned measure definition.</li>
+    <li>No client-reported data errors post-automation (DQ gates catch issues first).</li>
+  </ul>
+</section>
+
+<footer>
+  Design draft · Sample data only · Source &amp; assets: <code>docs/DESIGN.md</code>, <code>powerbi/measures.dax</code>, <code>powerbi/theme.json</code> in this repository.
+</footer>
+</div>
+
+<script>
+"use strict";
+/* ---------- Tabs ---------- */
+const tabs = document.querySelectorAll("nav.tabs button");
+tabs.forEach(btn => btn.addEventListener("click", () => {
+  tabs.forEach(b => b.setAttribute("aria-selected", b === btn ? "true" : "false"));
+  document.querySelectorAll("section.panel").forEach(p =>
+    p.classList.toggle("active", p.id === btn.dataset.tab));
+}));
+
+/* ---------- Sample data (illustrative only) ---------- */
+const MONTHS = ["Jul-25","Aug-25","Sep-25","Oct-25","Nov-25","Dec-25","Jan-26","Feb-26","Mar-26","Apr-26","May-26","Jun-26"];
+const QUARTERS = ["Q3-24","Q4-24","Q1-25","Q2-25","Q3-25","Q4-25","Q1-26","Q2-26"];
+
+const DATA = {
+  mandates: {
+    kpis: { aum: "18.4B", flow: "+412M", flowPct: "+2.3% vs prior period", excess: "+38 bps", excessNote: "asset-weighted, net of fees", breaches: 1 },
+    monthly: {
+      labels: MONTHS,
+      port:  [0.6, 1.4, 1.1, 2.0, 2.9, 3.4, 2.8, 3.6, 4.3, 4.0, 4.9, 5.6],
+      bench: [0.5, 1.2, 1.0, 1.7, 2.5, 3.1, 2.7, 3.3, 3.9, 3.7, 4.4, 5.0]
+    },
+    quarterly: {
+      labels: QUARTERS,
+      port:  [1.8, 3.1, 2.6, 4.4, 6.0, 7.4, 8.3, 10.1],
+      bench: [1.6, 2.9, 2.5, 4.0, 5.4, 6.8, 7.7, 9.2]
+    },
+    bars: [
+      { name: "Global Equity Mandate",        bps:  62 },
+      { name: "Domestic Equity Mandate",      bps:  41 },
+      { name: "Regional Sukuk Mandate",       bps:  28 },
+      { name: "Balanced Mandate",             bps:  12 },
+      { name: "Global Fixed Income Mandate",  bps: -15 },
+      { name: "Money Market Mandate",         bps:  -4 }
+    ],
+    table: [
+      ["Global Equity Mandate",       1.1, 2.8,  5.9, 11.2, 10.1,  110],
+      ["Domestic Equity Mandate",     0.8, 2.1,  4.7,  9.0,  8.4,   60],
+      ["Regional Sukuk Mandate",      0.4, 1.2,  2.6,  5.1,  4.8,   30],
+      ["Balanced Mandate",            0.6, 1.6,  3.5,  7.2,  7.0,   20],
+      ["Global Fixed Income Mandate", 0.3, 0.9,  1.8,  4.0,  4.2,  -20],
+      ["Money Market Mandate",        0.3, 0.8,  1.7,  3.4,  3.4,    0]
+    ]
+  },
+  funds: {
+    kpis: { aum: "6.2B", flow: "+188M", flowPct: "+3.1% vs prior period", excess: "+22 bps", excessNote: "asset-weighted, net of fees", breaches: 0 },
+    monthly: {
+      labels: MONTHS,
+      port:  [0.5, 1.1, 0.9, 1.6, 2.3, 2.9, 2.5, 3.1, 3.8, 3.5, 4.2, 4.8],
+      bench: [0.5, 1.0, 0.9, 1.5, 2.2, 2.7, 2.4, 2.9, 3.5, 3.3, 3.9, 4.4]
+    },
+    quarterly: {
+      labels: QUARTERS,
+      port:  [1.5, 2.7, 2.2, 3.8, 5.1, 6.3, 7.1, 8.6],
+      bench: [1.4, 2.6, 2.1, 3.6, 4.8, 6.0, 6.8, 8.1]
+    },
+    bars: [
+      { name: "Wholesale Global Equity Fund", bps:  45 },
+      { name: "Wholesale Growth Fund",        bps:  33 },
+      { name: "Wholesale Sukuk Fund",         bps:  18 },
+      { name: "Wholesale Income Fund",        bps:   9 },
+      { name: "Wholesale Balanced Fund",      bps:  -7 },
+      { name: "Wholesale Money Market Fund",  bps:   2 }
+    ],
+    table: [
+      ["Wholesale Global Equity Fund", 0.9, 2.4, 5.1, 10.0, 9.6,  40],
+      ["Wholesale Growth Fund",        0.8, 2.0, 4.3,  8.6, 8.2,  40],
+      ["Wholesale Sukuk Fund",         0.4, 1.1, 2.4,  4.9, 4.7,  20],
+      ["Wholesale Income Fund",        0.5, 1.3, 2.8,  5.6, 5.5,  10],
+      ["Wholesale Balanced Fund",      0.6, 1.5, 3.2,  6.7, 6.8, -10],
+      ["Wholesale Money Market Fund",  0.3, 0.8, 1.6,  3.3, 3.3,   0]
+    ]
+  }
+};
+
+let book = "mandates", period = "monthly";
+
+/* ---------- Filters ---------- */
+function wireSeg(id, cb) {
+  const seg = document.getElementById(id);
+  seg.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+    seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    cb(b.dataset.v);
+  }));
+}
+wireSeg("segBook", v => { book = v; renderAll(); });
+wireSeg("segPeriod", v => { period = v; renderAll(); });
+
+/* ---------- Helpers ---------- */
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmtPct = v => (v >= 0 ? "" : "−") + Math.abs(v).toFixed(1) + "%";
+const fmtBps = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + " bps";
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+const SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  return e;
+}
+
+/* ---------- KPI tiles ---------- */
+function renderKpis() {
+  const k = DATA[book].kpis;
+  const host = document.getElementById("kpis");
+  host.textContent = "";
+  const tiles = [
+    { label: "Total AUM", value: k.aum, sub: { cls: "status", text: "as at latest month-end" } },
+    { label: "Net flows (period)", value: k.flow, sub: { cls: "delta up", text: "▲ " + k.flowPct } },
+    { label: "Avg excess return", value: k.excess, sub: { cls: "status", text: k.excessNote } },
+    { label: "Guideline breaches", value: String(k.breaches),
+      sub: k.breaches > 0 ? { cls: "delta down", text: "⚠ 1 open — see exceptions page" }
+                          : { cls: "delta up", text: "✓ none open" } }
+  ];
+  tiles.forEach(t => {
+    const c = el("div", "kpi");
+    c.appendChild(el("div", "label", t.label));
+    c.appendChild(el("div", "value", t.value));
+    c.appendChild(el("div", t.sub.cls, t.sub.text));
+    host.appendChild(c);
+  });
+}
+
+/* ---------- Line chart (cumulative return vs benchmark) ---------- */
+function renderLine() {
+  const d = DATA[book][period];
+  const svg = document.getElementById("lineChart");
+  const tip = document.getElementById("lineTip");
+  svg.textContent = "";
+  document.getElementById("lineCap").textContent =
+    (period === "monthly" ? "Trailing 12 months" : "Trailing 8 quarters") +
+    ", chain-linked, net of fees — sample data";
+
+  const W = svg.clientWidth || 900, H = 260;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const m = { t: 14, r: 96, b: 30, l: 44 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const all = d.port.concat(d.bench, [0]);
+  const ymin = Math.floor(Math.min(...all)), ymax = Math.ceil(Math.max(...all) + 0.5);
+  const x = i => m.l + (i / (d.labels.length - 1)) * iw;
+  const y = v => m.t + ih - ((v - ymin) / (ymax - ymin)) * ih;
+
+  // gridlines + y ticks (clean integers)
+  const step = ymax - ymin > 8 ? 2 : 1;
+  for (let v = ymin; v <= ymax; v += step) {
+    svg.appendChild(sv("line", { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: css("--grid"), "stroke-width": 1 }));
+    const t = sv("text", { x: m.l - 8, y: y(v) + 4, "text-anchor": "end", "font-size": 11, fill: css("--text-muted") });
+    t.textContent = v + "%";
+    svg.appendChild(t);
+  }
+  // x labels (thin out to ~6)
+  const every = Math.ceil(d.labels.length / 6);
+  d.labels.forEach((lb, i) => {
+    if (i % every === 0 || i === d.labels.length - 1) {
+      const t = sv("text", { x: x(i), y: H - 8, "text-anchor": "middle", "font-size": 11, fill: css("--text-muted") });
+      t.textContent = lb;
+      svg.appendChild(t);
+    }
+  });
+
+  const pathOf = arr => arr.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1)).join(" ");
+  // benchmark = context gray; portfolio = series-1 with 10% wash
+  svg.appendChild(sv("path", { d: pathOf(d.bench), fill: "none", stroke: css("--context"), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  const area = pathOf(d.port) + ` L ${x(d.port.length - 1).toFixed(1)} ${y(Math.max(ymin,0)).toFixed(1)} L ${x(0).toFixed(1)} ${y(Math.max(ymin,0)).toFixed(1)} Z`;
+  svg.appendChild(sv("path", { d: area, fill: css("--wash"), stroke: "none" }));
+  svg.appendChild(sv("path", { d: pathOf(d.port), fill: "none", stroke: css("--series-1"), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+
+  // end markers with surface ring + selective end labels
+  const last = d.labels.length - 1;
+  [[d.port, css("--series-1"), "Port"], [d.bench, css("--context"), "Bmk"]].forEach(([arr, col, name]) => {
+    svg.appendChild(sv("circle", { cx: x(last), cy: y(arr[last]), r: 4, fill: col, stroke: css("--surface-1"), "stroke-width": 2 }));
+    const t = sv("text", { x: x(last) + 10, y: y(arr[last]) + 4, "font-size": 11.5, "font-weight": 650, fill: css("--text-primary") });
+    t.textContent = fmtPct(arr[last]) + " " + name;
+    svg.appendChild(t);
+  });
+
+  // crosshair + tooltip: one readout, every series
+  const cross = sv("line", { y1: m.t, y2: m.t + ih, stroke: css("--baseline"), "stroke-width": 1, visibility: "hidden" });
+  svg.appendChild(cross);
+  const hit = sv("rect", { x: m.l, y: m.t, width: iw, height: ih, fill: "transparent" });
+  svg.appendChild(hit);
+  function showTip(evt) {
+    const box = svg.getBoundingClientRect();
+    const px = (evt.clientX - box.left) * (W / box.width);
+    let i = Math.round(((px - m.l) / iw) * (d.labels.length - 1));
+    i = Math.max(0, Math.min(d.labels.length - 1, i));
+    cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i));
+    cross.setAttribute("visibility", "visible");
+    tip.textContent = "";
+    const dt = el("div", "tdate", d.labels[i]); tip.appendChild(dt);
+    [["Portfolio", d.port[i], css("--series-1")], ["Benchmark", d.bench[i], css("--context")]].forEach(([n, v, c]) => {
+      const r = el("div", "row");
+      const k = el("span", "k"); k.style.borderTopColor = c; r.appendChild(k);
+      r.appendChild(el("span", "n", n));
+      r.appendChild(el("span", "v", fmtPct(v)));
+      tip.appendChild(r);
+    });
+    tip.style.display = "block";
+    const bw = tip.offsetWidth;
+    const left = (x(i) / W) * box.width;
+    tip.style.left = Math.min(Math.max(left + 12, 0), box.width - bw - 4) + "px";
+    tip.style.top = "18px";
+  }
+  hit.addEventListener("pointermove", showTip);
+  hit.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
+}
+
+/* ---------- Diverging bar chart (excess return) ---------- */
+function renderBars() {
+  const rows = DATA[book].bars;
+  const svg = document.getElementById("barChart");
+  const tip = document.getElementById("barTip");
+  svg.textContent = "";
+  document.getElementById("barTitle").textContent =
+    "Excess return by " + (book === "mandates" ? "mandate" : "fund");
+  document.getElementById("barCap").textContent =
+    (period === "monthly" ? "Latest month" : "Latest quarter") +
+    ", vs each portfolio's own benchmark, basis points — sample data";
+
+  const W = svg.clientWidth || 900;
+  const rowH = 34, m = { t: 6, r: 70, b: 22, l: 236 };
+  const H = m.t + rows.length * rowH + m.b;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
+  const iw = W - m.l - m.r;
+  const maxAbs = Math.max(...rows.map(r => Math.abs(r.bps))) * 1.15;
+  const x0 = m.l + iw / 2;
+  const xs = v => x0 + (v / maxAbs) * (iw / 2);
+
+  // zero baseline
+  svg.appendChild(sv("line", { x1: x0, x2: x0, y1: m.t, y2: m.t + rows.length * rowH, stroke: css("--baseline"), "stroke-width": 1 }));
+  const zl = sv("text", { x: x0, y: H - 6, "text-anchor": "middle", "font-size": 11, fill: css("--text-muted") });
+  zl.textContent = "0 bps"; svg.appendChild(zl);
+
+  rows.forEach((r, i) => {
+    const cy = m.t + i * rowH + rowH / 2;
+    const pos = r.bps >= 0, col = pos ? css("--series-1") : css("--series-neg");
+    const bw = Math.abs(xs(r.bps) - x0);
+    const bx = pos ? x0 : x0 - bw;
+    const bh = 16;
+    // 4px rounded data-end, square at baseline
+    const rx = 4, w = Math.max(bw, rx);
+    const dPath = pos
+      ? `M ${x0} ${cy - bh/2} H ${x0 + w - rx} Q ${x0 + w} ${cy - bh/2} ${x0 + w} ${cy - bh/2 + rx} V ${cy + bh/2 - rx} Q ${x0 + w} ${cy + bh/2} ${x0 + w - rx} ${cy + bh/2} H ${x0} Z`
+      : `M ${x0} ${cy - bh/2} H ${x0 - w + rx} Q ${x0 - w} ${cy - bh/2} ${x0 - w} ${cy - bh/2 + rx} V ${cy + bh/2 - rx} Q ${x0 - w} ${cy + bh/2} ${x0 - w + rx} ${cy + bh/2} H ${x0} Z`;
+    const bar = sv("path", { d: dPath, fill: col });
+    // name label (text token, never series color)
+    const nm = sv("text", { x: m.l - 10, y: cy + 4, "text-anchor": "end", "font-size": 12.5, fill: css("--text-primary") });
+    nm.textContent = r.name; svg.appendChild(nm);
+    // value at the tip
+    const vt = sv("text", {
+      x: pos ? x0 + w + 8 : x0 - w - 8, y: cy + 4,
+      "text-anchor": pos ? "start" : "end", "font-size": 12, "font-weight": 650, fill: css("--text-primary")
+    });
+    vt.textContent = fmtBps(r.bps); svg.appendChild(vt);
+    svg.appendChild(bar);
+    // generous hit target across the full row
+    const hit = sv("rect", { x: 0, y: cy - rowH / 2, width: W, height: rowH, fill: "transparent" });
+    hit.style.cursor = "default";
+    hit.addEventListener("pointermove", evt => {
+      bar.setAttribute("opacity", "0.82");
+      const box = svg.getBoundingClientRect();
+      tip.textContent = "";
+      tip.appendChild(el("div", "tdate", r.name));
+      const row = el("div", "row");
+      const k = el("span", "k"); k.style.borderTopColor = col; row.appendChild(k);
+      row.appendChild(el("span", "n", "Excess vs benchmark"));
+      row.appendChild(el("span", "v", fmtBps(r.bps)));
+      tip.appendChild(row);
+      tip.style.display = "block";
+      const lx = Math.min(evt.clientX - box.left + 14, box.width - tip.offsetWidth - 4);
+      tip.style.left = Math.max(lx, 0) + "px";
+      tip.style.top = (cy * (box.height / H) - 14) + "px";
+    });
+    hit.addEventListener("pointerleave", () => { bar.removeAttribute("opacity"); tip.style.display = "none"; });
+    svg.appendChild(hit);
+  });
+}
+
+/* ---------- Performance table ---------- */
+function renderTable() {
+  const rows = DATA[book].table;
+  const t = document.getElementById("perfTable");
+  t.textContent = "";
+  const head = el("tr");
+  [(book === "mandates" ? "Mandate" : "Fund"), "1M %", "3M %", "YTD %", "1Y %", "Bench 1Y %", "Excess 1Y (bps)"]
+    .forEach(h => head.appendChild(el("th", null, h)));
+  const thead = el("thead"); thead.appendChild(head); t.appendChild(thead);
+  const tb = el("tbody");
+  rows.forEach(r => {
+    const tr = el("tr");
+    tr.appendChild(el("td", null, r[0]));
+    for (let i = 1; i <= 5; i++) tr.appendChild(el("td", null, r[i].toFixed(1)));
+    const ex = r[6];
+    tr.appendChild(el("td", ex > 0 ? "pos" : ex < 0 ? "neg" : null, fmtBps(ex)));
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+}
+
+function renderAll() { renderKpis(); renderLine(); renderBars(); renderTable(); }
+renderAll();
+let rsz; window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(renderAll, 150); });
+if (window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", renderAll);
+}
+</script>
+</body>
+</html>
