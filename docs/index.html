@@ -14,11 +14,14 @@
     --grid: #e1e0d9;
     --baseline: #c3c2b7;
     --border: rgba(11,11,11,0.10);
-    --series-1: #2a78d6;   /* equities / portfolio */
-    --series-2: #1baf7a;   /* fixed income & sukuk */
-    --series-3: #eda100;   /* cash & money market */
-    --series-4: #008300;   /* alternatives */
-    --context: #b3b1a9;    /* de-emphasis (benchmark) */
+    --slot-1: #2a78d6;
+    --slot-2: #1baf7a;
+    --slot-3: #eda100;
+    --slot-4: #008300;
+    --slot-5: #4a3aa7;
+    --slot-6: #e87ba4;
+    --series-neg: #e34948;  /* diverging negative pole (detractors) */
+    --context: #b3b1a9;     /* de-emphasis (benchmark) */
     --wash: rgba(42,120,214,0.10);
     --good-text: #006300;
     --critical: #d03b3b;
@@ -34,10 +37,13 @@
       --grid: #2c2c2a;
       --baseline: #383835;
       --border: rgba(255,255,255,0.10);
-      --series-1: #3987e5;
-      --series-2: #199e70;
-      --series-3: #c98500;
-      --series-4: #008300;
+      --slot-1: #3987e5;
+      --slot-2: #199e70;
+      --slot-3: #c98500;
+      --slot-4: #008300;
+      --slot-5: #9085e9;
+      --slot-6: #d55181;
+      --series-neg: #e66767;
       --context: #6b6a64;
       --wash: rgba(57,135,229,0.12);
       --good-text: #0ca30c;
@@ -64,6 +70,7 @@
   }
   .seg button + button { border-left: 1px solid var(--border); }
   .seg button[aria-pressed="true"] { background: var(--wash); color: var(--text-primary); font-weight: 600; }
+  .seg.small button { font-size: 12px; padding: 4px 11px; }
   .pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 18px; }
   .pills button {
     font: inherit; font-size: 13px; padding: 6px 14px; cursor: pointer;
@@ -72,7 +79,7 @@
   }
   .pills button:hover { color: var(--text-primary); }
   .pills button[aria-pressed="true"] {
-    background: var(--series-1); border-color: var(--series-1);
+    background: var(--slot-1); border-color: var(--slot-1);
     color: #fff; font-weight: 600;
   }
 
@@ -103,12 +110,12 @@
   .chartcard { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin: 12px 0; }
   .chartcard h3 { font-size: 15px; font-weight: 650; margin: 0 0 2px; }
   .chartcard .cap { font-size: 12.5px; color: var(--text-muted); margin-bottom: 10px; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .cardhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; justify-content: space-between; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0; }
   @media (max-width: 860px) { .row2 { grid-template-columns: 1fr; } }
   .row2 .chartcard { margin: 0; }
-  .rowwrap { margin: 12px 0; }
 
-  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12.5px; color: var(--text-secondary); margin: 4px 0 8px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12.5px; color: var(--text-secondary); margin: 4px 0 8px; }
   .legend .key { display: inline-flex; align-items: center; gap: 6px; }
   .legend .line { width: 16px; height: 0; border-top: 2px solid; border-radius: 2px; }
   .legend .sw { width: 10px; height: 10px; border-radius: 3px; }
@@ -131,6 +138,7 @@
     text-align: right; font-weight: 600; color: var(--text-muted);
     border-bottom: 1px solid var(--grid); padding: 6px 8px;
   }
+  table.t th.l, table.t td.l { text-align: left; }
   table.t th:first-child, table.t td:first-child { text-align: left; padding-left: 0; }
   table.t td {
     text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--grid);
@@ -149,7 +157,7 @@
 
 <header>
   <h1>Fund Performance Dashboard <span class="badge">Power BI mockup</span></h1>
-  <div class="meta">Toggle a book, then a fund — every tile, chart and table re-renders for that fund. All figures are illustrative sample data, not actual performance.</div>
+  <div class="meta">Toggle a book, then a fund — every tile, chart and table re-renders for that fund. All figures are illustrative sample data, not actual performance or recommendations.</div>
 </header>
 
 <div class="filters" role="group" aria-label="Dashboard filters">
@@ -158,7 +166,7 @@
     <button aria-pressed="true" data-v="mandates">Mandates</button>
     <button aria-pressed="false" data-v="funds">Wholesale funds</button>
   </div>
-  <span class="lbl" id="asAt">As at Jun-2026</span>
+  <span class="lbl">As at Jun-2026</span>
 </div>
 <div class="pills" id="fundPills" role="group" aria-label="Select fund"></div>
 
@@ -166,11 +174,11 @@
 
 <div class="kpis" id="kpis"></div>
 
-<div class="rowwrap chartcard">
+<div class="chartcard">
   <h3>Cumulative return vs benchmark</h3>
   <div class="cap" id="lineCap"></div>
   <div class="legend">
-    <span class="key"><span class="line" style="border-color: var(--series-1)"></span>Fund (net)</span>
+    <span class="key"><span class="line" style="border-color: var(--slot-1)"></span>Fund (net)</span>
     <span class="key"><span class="line" style="border-color: var(--context)"></span>Benchmark</span>
   </div>
   <div class="chartbox">
@@ -179,17 +187,53 @@
   </div>
 </div>
 
+<div class="chartcard">
+  <div class="cardhead">
+    <div>
+      <h3>Asset allocation</h3>
+      <div class="cap" id="allocCap"></div>
+    </div>
+    <div class="seg small" id="segAlloc">
+      <button aria-pressed="true" data-v="type">Asset type</button>
+      <button aria-pressed="false" data-v="secClass">Security class</button>
+      <button aria-pressed="false" data-v="currency">Currency</button>
+      <button aria-pressed="false" data-v="geo">Geography</button>
+    </div>
+  </div>
+  <div class="legend" id="allocLegend"></div>
+  <div class="chartbox">
+    <svg id="allocChart" width="100%" height="56" role="img" aria-label="Asset allocation of the fund"></svg>
+    <div class="tip" id="allocTip"></div>
+  </div>
+  <div class="scrollx"><table class="t" id="allocTable"></table></div>
+</div>
+
 <div class="row2">
   <div class="chartcard">
-    <h3>Asset allocation</h3>
-    <div class="cap">% of portfolio, latest month-end — sample data</div>
-    <div class="legend" id="allocLegend"></div>
+    <h3>Top 10 contributors</h3>
+    <div class="cap" id="contribCap"></div>
     <div class="chartbox">
-      <svg id="allocChart" width="100%" height="56" role="img" aria-label="Asset allocation of the fund"></svg>
-      <div class="tip" id="allocTip"></div>
+      <svg id="contribChart" width="100%" role="img" aria-label="Top ten contributors to fund return"></svg>
+      <div class="tip" id="contribTip"></div>
     </div>
-    <div class="scrollx"><table class="t" id="allocTable"></table></div>
   </div>
+  <div class="chartcard">
+    <h3>Top 10 detractors</h3>
+    <div class="cap" id="detractCap"></div>
+    <div class="chartbox">
+      <svg id="detractChart" width="100%" role="img" aria-label="Top ten detractors from fund return"></svg>
+      <div class="tip" id="detractTip"></div>
+    </div>
+  </div>
+</div>
+
+<div class="chartcard">
+  <h3>Top 10 holdings</h3>
+  <div class="cap" id="holdCap"></div>
+  <div class="scrollx"><table class="t" id="holdTable"></table></div>
+</div>
+
+<div class="row2">
   <div class="chartcard">
     <h3>AUM trend</h3>
     <div class="cap" id="aumCap"></div>
@@ -197,14 +241,6 @@
       <svg id="aumChart" width="100%" height="228" role="img" aria-label="Assets under management by month"></svg>
       <div class="tip" id="aumTip"></div>
     </div>
-  </div>
-</div>
-
-<div class="row2" style="margin-top: 12px;">
-  <div class="chartcard">
-    <h3>Top holdings</h3>
-    <div class="cap">Largest positions, latest month-end — sample data</div>
-    <div class="scrollx"><table class="t" id="holdTable"></table></div>
   </div>
   <div class="chartcard">
     <h3>Performance summary</h3>
@@ -220,65 +256,179 @@
 
 <script>
 "use strict";
-/* =============== Fund catalogue (illustrative sample data) =============== */
+/* =============== Reference data (illustrative sample only) =============== */
 const MONTHS = ["Jul-25","Aug-25","Sep-25","Oct-25","Nov-25","Dec-25","Jan-26","Feb-26","Mar-26","Apr-26","May-26","Jun-26"];
+const SLOTS = ["--slot-1","--slot-2","--slot-3","--slot-4","--slot-5","--slot-6"];
 
-// Asset classes in fixed slot order — color follows the class, never the rank
-const CLASSES = [
-  { name: "Equities",             color: "--series-1" },
-  { name: "Fixed income & sukuk", color: "--series-2" },
-  { name: "Cash & money market",  color: "--series-3" },
-  { name: "Alternatives",         color: "--series-4" }
-];
-
-const HOLDINGS = {
-  equity: [
-    ["Semicon Manufacturing Co.", 5.8], ["Global Software Group", 5.1],
-    ["Consumer Platforms Inc.", 4.4], ["Diversified Bank Berhad", 3.9], ["Healthcare Holdings plc", 3.2]
+/* Security pools: [name, country, security class] */
+const POOLS = {
+  MY_EQ: [
+    ["Maybank", "Malaysia", "Large cap"], ["Public Bank", "Malaysia", "Large cap"],
+    ["Tenaga Nasional", "Malaysia", "Large cap"], ["CIMB Group", "Malaysia", "Large cap"],
+    ["Petronas Chemicals", "Malaysia", "Large cap"], ["IHH Healthcare", "Malaysia", "Large cap"],
+    ["Telekom Malaysia", "Malaysia", "Mid cap"], ["Gamuda", "Malaysia", "Mid cap"],
+    ["Sime Darby", "Malaysia", "Large cap"], ["MISC", "Malaysia", "Large cap"],
+    ["Axiata Group", "Malaysia", "Mid cap"], ["RHB Bank", "Malaysia", "Mid cap"]
   ],
-  fixed: [
-    ["Govt Sukuk 4.20% 2031", 6.4], ["Sovereign Bond 3.85% 2029", 5.7],
-    ["Utility Sukuk 4.55% 2030", 4.8], ["Supra Bond 3.60% 2028", 4.1], ["Corp Sukuk 4.90% 2027", 3.6]
+  GLOBAL_EQ: [
+    ["Apple Inc.", "United States", "Large cap"], ["Microsoft", "United States", "Large cap"],
+    ["NVIDIA", "United States", "Large cap"], ["Alphabet", "United States", "Large cap"],
+    ["Amazon", "United States", "Large cap"], ["TSMC", "Taiwan", "Large cap"],
+    ["Samsung Electronics", "South Korea", "Large cap"], ["ASML", "Netherlands", "Large cap"],
+    ["Nestlé", "Switzerland", "Large cap"], ["Toyota Motor", "Japan", "Large cap"],
+    ["HSBC Holdings", "United Kingdom", "Large cap"], ["LVMH", "France", "Large cap"]
   ],
-  balanced: [
-    ["Govt Sukuk 4.20% 2031", 4.9], ["Semicon Manufacturing Co.", 4.2],
-    ["Sovereign Bond 3.85% 2029", 3.8], ["Global Software Group", 3.4], ["Diversified Bank Berhad", 2.9]
+  FI: [
+    ["Malaysia GII 4.05% 2031", "Malaysia", "Government sukuk"],
+    ["Malaysia Govt Sukuk 4.20% 2030", "Malaysia", "Government sukuk"],
+    ["Petronas Sukuk 4.55% 2029", "Malaysia", "Corporate sukuk"],
+    ["Khazanah Sukuk 4.30% 2028", "Malaysia", "Quasi-government"],
+    ["Tenaga Sukuk 4.75% 2032", "Malaysia", "Corporate sukuk"],
+    ["US Treasury 3.85% 2029", "United States", "Government bond"],
+    ["Indonesia Global Sukuk 4.40% 2027", "Indonesia", "Government sukuk"],
+    ["Saudi Sukuk 4.60% 2030", "Saudi Arabia", "Government sukuk"],
+    ["IsDB Sukuk 4.10% 2028", "Supranational", "Supranational"],
+    ["UAE Sukuk 4.35% 2029", "UAE", "Government sukuk"],
+    ["PLUS Bhd Sukuk 4.85% 2031", "Malaysia", "Corporate sukuk"],
+    ["Danum Capital 4.25% 2033", "Malaysia", "Quasi-government"]
   ],
-  cash: [
-    ["Bank deposit — 1M", 24.0], ["Treasury bill — 3M", 21.5],
-    ["Bank deposit — 3M", 18.0], ["Commercial paper — 2M", 12.5], ["Treasury bill — 6M", 10.0]
+  CASH: [
+    ["Bank deposit — 1M", "Malaysia", "Deposit"], ["Treasury bill — 3M", "Malaysia", "T-bill"],
+    ["Bank deposit — 3M", "Malaysia", "Deposit"], ["Commercial paper — 2M", "Malaysia", "Commercial paper"],
+    ["Treasury bill — 6M", "Malaysia", "T-bill"], ["Bank deposit — 6M", "Malaysia", "Deposit"],
+    ["Negotiable deposit — 3M", "Malaysia", "NID"], ["Bank deposit — 2M", "Malaysia", "Deposit"],
+    ["Treasury bill — 1M", "Malaysia", "T-bill"], ["Repo — 1W", "Malaysia", "Repo"],
+    ["Short sukuk 3.90% 2026", "Malaysia", "Corporate sukuk"], ["Bank deposit — 12M", "Malaysia", "Deposit"]
   ]
 };
 
-// type → return engine params (monthly benchmark mean %, vol %, tracking noise %)
+/* type → return engine params (monthly benchmark mean %, vol %, tracking noise %),
+   w0 = largest holding weight %, cScale = contribution scale (bps over 12M) */
 const ENGINE = {
-  "Equity":       { mu: 0.85, vol: 2.0, te: 0.45 },
-  "Balanced":     { mu: 0.60, vol: 1.2, te: 0.30 },
-  "Fixed income": { mu: 0.36, vol: 0.55, te: 0.15 },
-  "Sukuk":        { mu: 0.36, vol: 0.50, te: 0.15 },
-  "Money market": { mu: 0.28, vol: 0.03, te: 0.02 }
+  "Equity":       { mu: 0.85, vol: 2.0,  te: 0.45, w0: 5.8, cScale: 55 },
+  "Balanced":     { mu: 0.60, vol: 1.2,  te: 0.30, w0: 4.9, cScale: 32 },
+  "Fixed income": { mu: 0.36, vol: 0.55, te: 0.15, w0: 6.4, cScale: 14 },
+  "Sukuk":        { mu: 0.36, vol: 0.50, te: 0.15, w0: 6.4, cScale: 14 },
+  "Money market": { mu: 0.28, vol: 0.03, te: 0.02, w0: 24,  cScale: 2.5 }
 };
 
+/* Allocation views: each sums to 100; segments take palette slots in listed order */
 const FUNDS = {
   mandates: [
-    { code: "MND-GEQ", name: "Global Equity Mandate",       type: "Equity",       bench: "MSCI ACWI (net)",          incep: "Mar 2018", ccy: "USD", aum0: 5.05e9, alphaBps: 110, alloc: [92, 0, 6, 2],  hold: "equity" },
-    { code: "MND-DEQ", name: "Domestic Equity Mandate",     type: "Equity",       bench: "FTSE Domestic Top 100",    incep: "Jul 2016", ccy: "MYR", aum0: 3.00e9, alphaBps: 60,  alloc: [94, 0, 6, 0],  hold: "equity" },
-    { code: "MND-SUK", name: "Regional Sukuk Mandate",      type: "Sukuk",        bench: "Dow Jones Sukuk Index",    incep: "Jan 2019", ccy: "USD", aum0: 2.72e9, alphaBps: 30,  alloc: [0, 90, 10, 0], hold: "fixed" },
-    { code: "MND-BAL", name: "Balanced Mandate",            type: "Balanced",     bench: "60/40 Composite",          incep: "Oct 2017", ccy: "MYR", aum0: 2.32e9, alphaBps: 20,  alloc: [55, 35, 7, 3], hold: "balanced" },
-    { code: "MND-GFI", name: "Global Fixed Income Mandate", type: "Fixed income", bench: "Bloomberg Global Agg",     incep: "May 2015", ccy: "USD", aum0: 2.85e9, alphaBps: -20, alloc: [0, 93, 7, 0],  hold: "fixed" },
-    { code: "MND-MMK", name: "Money Market Mandate",        type: "Money market", bench: "3M Interbank Rate",        incep: "Feb 2014", ccy: "MYR", aum0: 1.96e9, alphaBps: 5,   alloc: [0, 4, 96, 0],  hold: "cash" }
+    { code: "MND-GEQ", name: "Global Equity Mandate", type: "Equity", bench: "MSCI ACWI (net)",
+      incep: "Mar 2018", ccy: "USD", aum0: 5.05e9, alphaBps: 110,
+      pools: [["GLOBAL_EQ", 8], ["MY_EQ", 2]],
+      alloc: {
+        type:     [["Equities", 92], ["Cash & money market", 6], ["Alternatives", 2]],
+        secClass: [["Large cap", 66], ["Mid cap", 18], ["Small cap", 4], ["REITs", 4], ["Cash", 8]],
+        currency: [["USD", 52], ["EUR", 12], ["JPY", 8], ["GBP", 6], ["MYR", 8], ["Others", 14]],
+        geo:      [["United States", 48], ["Europe", 16], ["Japan", 8], ["Asia-Pac ex-Japan", 14], ["Malaysia", 8], ["Others", 6]]
+      } },
+    { code: "MND-DEQ", name: "Domestic Equity Mandate", type: "Equity", bench: "FTSE Bursa Malaysia Top 100",
+      incep: "Jul 2016", ccy: "MYR", aum0: 3.00e9, alphaBps: 60,
+      pools: [["MY_EQ", 10]],
+      alloc: {
+        type:     [["Equities", 94], ["Cash & money market", 6]],
+        secClass: [["Large cap", 64], ["Mid cap", 22], ["Small cap", 6], ["REITs", 2], ["Cash", 6]],
+        currency: [["MYR", 96], ["USD", 4]],
+        geo:      [["Malaysia", 96], ["Singapore", 4]]
+      } },
+    { code: "MND-SUK", name: "Regional Sukuk Mandate", type: "Sukuk", bench: "Dow Jones Sukuk Index",
+      incep: "Jan 2019", ccy: "USD", aum0: 2.72e9, alphaBps: 30,
+      pools: [["FI", 10]],
+      alloc: {
+        type:     [["Fixed income & sukuk", 90], ["Cash & money market", 10]],
+        secClass: [["Government sukuk", 44], ["Corporate sukuk", 28], ["Quasi-government", 12], ["Supranational", 6], ["Cash", 10]],
+        currency: [["USD", 58], ["MYR", 20], ["SAR", 8], ["IDR", 6], ["Others", 8]],
+        geo:      [["Malaysia", 36], ["GCC", 26], ["Indonesia", 12], ["Supranational", 8], ["Others", 8], ["Cash", 10]]
+      } },
+    { code: "MND-BAL", name: "Balanced Mandate", type: "Balanced", bench: "60/40 Composite",
+      incep: "Oct 2017", ccy: "MYR", aum0: 2.32e9, alphaBps: 20,
+      pools: [["MY_EQ", 4], ["GLOBAL_EQ", 3], ["FI", 3]],
+      alloc: {
+        type:     [["Equities", 55], ["Fixed income & sukuk", 35], ["Cash & money market", 7], ["Alternatives", 3]],
+        secClass: [["Large cap", 40], ["Mid cap", 12], ["Government sukuk", 20], ["Corporate sukuk", 15], ["REITs", 3], ["Cash", 10]],
+        currency: [["MYR", 62], ["USD", 24], ["EUR", 6], ["JPY", 4], ["Others", 4]],
+        geo:      [["Malaysia", 52], ["United States", 22], ["Europe", 8], ["Asia-Pac ex-Japan", 10], ["Others", 8]]
+      } },
+    { code: "MND-GFI", name: "Global Fixed Income Mandate", type: "Fixed income", bench: "Bloomberg Global Agg",
+      incep: "May 2015", ccy: "USD", aum0: 2.85e9, alphaBps: -20,
+      pools: [["FI", 10]],
+      alloc: {
+        type:     [["Fixed income & sukuk", 93], ["Cash & money market", 7]],
+        secClass: [["Government", 48], ["Corporate", 25], ["Quasi-government", 12], ["Supranational", 8], ["Cash", 7]],
+        currency: [["USD", 55], ["EUR", 18], ["JPY", 10], ["GBP", 6], ["MYR", 4], ["Others", 7]],
+        geo:      [["United States", 40], ["Europe", 22], ["Japan", 10], ["Emerging markets", 12], ["Malaysia", 6], ["Others", 10]]
+      } },
+    { code: "MND-MMK", name: "Money Market Mandate", type: "Money market", bench: "3M Interbank Rate",
+      incep: "Feb 2014", ccy: "MYR", aum0: 1.96e9, alphaBps: 5,
+      pools: [["CASH", 10]],
+      alloc: {
+        type:     [["Cash & money market", 96], ["Fixed income & sukuk", 4]],
+        secClass: [["Deposits", 55], ["T-bills", 25], ["Commercial paper", 10], ["NIDs", 6], ["Short sukuk", 4]],
+        currency: [["MYR", 100]],
+        geo:      [["Malaysia", 100]]
+      } }
   ],
   funds: [
-    { code: "WSF-GEQ", name: "Wholesale Global Equity Fund", type: "Equity",       bench: "MSCI ACWI (net)",       incep: "Jun 2020", ccy: "MYR", aum0: 1.44e9, alphaBps: 45, alloc: [93, 0, 5, 2],  hold: "equity" },
-    { code: "WSF-GRW", name: "Wholesale Growth Fund",        type: "Equity",       bench: "70/30 Composite",       incep: "Sep 2019", ccy: "MYR", aum0: 1.15e9, alphaBps: 35, alloc: [76, 14, 8, 2], hold: "equity" },
-    { code: "WSF-SUK", name: "Wholesale Sukuk Fund",         type: "Sukuk",        bench: "Dow Jones Sukuk Index", incep: "Apr 2018", ccy: "MYR", aum0: 1.06e9, alphaBps: 20, alloc: [0, 91, 9, 0],  hold: "fixed" },
-    { code: "WSF-INC", name: "Wholesale Income Fund",        type: "Fixed income", bench: "Bloomberg Global Agg",  incep: "Nov 2017", ccy: "MYR", aum0: 0.87e9, alphaBps: 10, alloc: [12, 78, 10, 0], hold: "fixed" },
-    { code: "WSF-BAL", name: "Wholesale Balanced Fund",      type: "Balanced",     bench: "60/40 Composite",       incep: "Aug 2019", ccy: "MYR", aum0: 0.78e9, alphaBps: -10, alloc: [54, 36, 8, 2], hold: "balanced" },
-    { code: "WSF-MMK", name: "Wholesale Money Market Fund",  type: "Money market", bench: "3M Interbank Rate",     incep: "Jan 2016", ccy: "MYR", aum0: 0.69e9, alphaBps: 2,  alloc: [0, 5, 95, 0],  hold: "cash" }
+    { code: "WSF-GEQ", name: "Wholesale Global Equity Fund", type: "Equity", bench: "MSCI ACWI (net)",
+      incep: "Jun 2020", ccy: "MYR", aum0: 1.44e9, alphaBps: 45,
+      pools: [["GLOBAL_EQ", 8], ["MY_EQ", 2]],
+      alloc: {
+        type:     [["Equities", 93], ["Cash & money market", 5], ["Alternatives", 2]],
+        secClass: [["Large cap", 68], ["Mid cap", 16], ["Small cap", 5], ["REITs", 4], ["Cash", 7]],
+        currency: [["USD", 50], ["EUR", 12], ["JPY", 9], ["MYR", 10], ["GBP", 5], ["Others", 14]],
+        geo:      [["United States", 46], ["Europe", 17], ["Japan", 9], ["Asia-Pac ex-Japan", 13], ["Malaysia", 10], ["Others", 5]]
+      } },
+    { code: "WSF-GRW", name: "Wholesale Growth Fund", type: "Equity", bench: "70/30 Composite",
+      incep: "Sep 2019", ccy: "MYR", aum0: 1.15e9, alphaBps: 35,
+      pools: [["MY_EQ", 5], ["GLOBAL_EQ", 5]],
+      alloc: {
+        type:     [["Equities", 76], ["Fixed income & sukuk", 14], ["Cash & money market", 8], ["Alternatives", 2]],
+        secClass: [["Large cap", 54], ["Mid cap", 16], ["Government sukuk", 8], ["Corporate sukuk", 6], ["Small cap", 6], ["Cash", 10]],
+        currency: [["MYR", 48], ["USD", 32], ["EUR", 7], ["JPY", 5], ["Others", 8]],
+        geo:      [["Malaysia", 44], ["United States", 28], ["Europe", 9], ["Asia-Pac ex-Japan", 11], ["Others", 8]]
+      } },
+    { code: "WSF-SUK", name: "Wholesale Sukuk Fund", type: "Sukuk", bench: "Dow Jones Sukuk Index",
+      incep: "Apr 2018", ccy: "MYR", aum0: 1.06e9, alphaBps: 20,
+      pools: [["FI", 10]],
+      alloc: {
+        type:     [["Fixed income & sukuk", 91], ["Cash & money market", 9]],
+        secClass: [["Government sukuk", 46], ["Corporate sukuk", 27], ["Quasi-government", 12], ["Supranational", 6], ["Cash", 9]],
+        currency: [["MYR", 54], ["USD", 30], ["SAR", 6], ["IDR", 4], ["Others", 6]],
+        geo:      [["Malaysia", 48], ["GCC", 20], ["Indonesia", 10], ["Supranational", 7], ["Others", 6], ["Cash", 9]]
+      } },
+    { code: "WSF-INC", name: "Wholesale Income Fund", type: "Fixed income", bench: "Bloomberg Global Agg",
+      incep: "Nov 2017", ccy: "MYR", aum0: 0.87e9, alphaBps: 10,
+      pools: [["FI", 8], ["MY_EQ", 2]],
+      alloc: {
+        type:     [["Fixed income & sukuk", 78], ["Equities", 12], ["Cash & money market", 10]],
+        secClass: [["Government", 38], ["Corporate", 26], ["Quasi-government", 14], ["Large cap", 12], ["Cash", 10]],
+        currency: [["MYR", 58], ["USD", 26], ["EUR", 6], ["Others", 10]],
+        geo:      [["Malaysia", 50], ["United States", 20], ["Europe", 10], ["Emerging markets", 10], ["Others", 10]]
+      } },
+    { code: "WSF-BAL", name: "Wholesale Balanced Fund", type: "Balanced", bench: "60/40 Composite",
+      incep: "Aug 2019", ccy: "MYR", aum0: 0.78e9, alphaBps: -10,
+      pools: [["MY_EQ", 4], ["GLOBAL_EQ", 3], ["FI", 3]],
+      alloc: {
+        type:     [["Equities", 54], ["Fixed income & sukuk", 36], ["Cash & money market", 8], ["Alternatives", 2]],
+        secClass: [["Large cap", 38], ["Mid cap", 12], ["Government sukuk", 22], ["Corporate sukuk", 14], ["REITs", 4], ["Cash", 10]],
+        currency: [["MYR", 60], ["USD", 25], ["EUR", 6], ["JPY", 4], ["Others", 5]],
+        geo:      [["Malaysia", 50], ["United States", 24], ["Europe", 8], ["Asia-Pac ex-Japan", 10], ["Others", 8]]
+      } },
+    { code: "WSF-MMK", name: "Wholesale Money Market Fund", type: "Money market", bench: "3M Interbank Rate",
+      incep: "Jan 2016", ccy: "MYR", aum0: 0.69e9, alphaBps: 2,
+      pools: [["CASH", 10]],
+      alloc: {
+        type:     [["Cash & money market", 95], ["Fixed income & sukuk", 5]],
+        secClass: [["Deposits", 52], ["T-bills", 26], ["Commercial paper", 11], ["NIDs", 7], ["Short sukuk", 4]],
+        currency: [["MYR", 100]],
+        geo:      [["Malaysia", 100]]
+      } }
   ]
 };
 
-/* ---- deterministic series generator (seeded per fund, stable across renders) ---- */
+/* ---- deterministic generators (seeded per fund, stable across renders) ---- */
 function mulberry32(seed) {
   return function () {
     seed |= 0; seed = (seed + 0x6D2B79F5) | 0;
@@ -292,7 +442,7 @@ function seedOf(code) { let s = 0; for (const ch of code) s = (s * 31 + ch.charC
 function series(fund) {
   const p = ENGINE[fund.type];
   const rnd = mulberry32(seedOf(fund.code));
-  const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) / 0.577; // ~N(0,1)
+  const gauss = () => (rnd() + rnd() + rnd() + rnd() - 2) / 0.577;
   const benchM = [], portM = [];
   for (let i = 0; i < 12; i++) {
     const b = p.mu + p.vol * gauss() * 0.7;
@@ -301,7 +451,6 @@ function series(fund) {
   }
   const cum = arr => { let a = 1; return arr.map(r => (a *= 1 + r / 100) - 1); };
   const chain = arr => arr.reduce((a, r) => a * (1 + r / 100), 1) - 1;
-  // AUM path: start value grown by returns + seeded flows
   const aum = []; let a = fund.aum0, flows = 0;
   for (let i = 0; i < 12; i++) {
     const f = a * (rnd() - 0.42) * 0.012;
@@ -320,12 +469,43 @@ function series(fund) {
   };
 }
 
+/* Holdings + contribution book: pick securities from the fund's pools,
+   assign descending weights and seeded 12M contributions */
+function positions(fund) {
+  const p = ENGINE[fund.type];
+  const rnd = mulberry32(seedOf(fund.code) ^ 0x5f3759df);
+  // full candidate set: every security in every pool the fund uses
+  const cand = [];
+  fund.pools.forEach(([poolName]) => POOLS[poolName].forEach(sec => {
+    if (!cand.some(c => c[0] === sec[0])) cand.push(sec);
+  }));
+  // held set for the holdings table: top K per pool, interleaved then re-weighted
+  let held = [];
+  fund.pools.forEach(([poolName, k]) => { held = held.concat(POOLS[poolName].slice(0, k)); });
+  held = held.filter((sec, i) => held.findIndex(s => s[0] === sec[0]) === i).slice(0, 10);
+  let w = p.w0;
+  const holdings = held.map(sec => {
+    const row = { name: sec[0], country: sec[1], secClass: sec[2], weight: w };
+    w = w * (0.86 + rnd() * 0.09);
+    return row;
+  }).sort((a, b) => b.weight - a.weight);
+  // contributions over 12M in bps, across the whole candidate set
+  const contrib = cand.map(sec => ({
+    name: sec[0], country: sec[1], secClass: sec[2],
+    bps: (rnd() - 0.42) * p.cScale * (0.5 + rnd())
+  }));
+  const contributors = contrib.filter(c => c.bps > 0).sort((a, b) => b.bps - a.bps).slice(0, 10);
+  const detractors = contrib.filter(c => c.bps < 0).sort((a, b) => a.bps - b.bps).slice(0, 10);
+  return { holdings, contributors, detractors };
+}
+
 /* =============== State & helpers =============== */
-let book = "mandates", fundIdx = 0;
+let book = "mandates", fundIdx = 0, allocView = "type";
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fmtPct = v => (v >= 0 ? "" : "−") + Math.abs(v).toFixed(1) + "%";
 const fmtPct2 = v => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(2) + "%";
 const fmtBps = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)) + " bps";
+const fmtBps1 = v => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + " bps";
 const fmtMoney = v => {
   const s = v < 0 ? "−" : ""; v = Math.abs(v);
   return s + (v >= 1e9 ? (v / 1e9).toFixed(2) + "B" : Math.round(v / 1e6) + "M");
@@ -343,12 +523,24 @@ function sv(tag, attrs) {
   return e;
 }
 const fund = () => FUNDS[book][fundIdx];
+function tipRow(tip, name, valueText, color) {
+  const r = el("div", "row");
+  const k = el("span", "k"); k.style.borderTopColor = color; r.appendChild(k);
+  r.appendChild(el("span", "n", name));
+  r.appendChild(el("span", "v", valueText));
+  tip.appendChild(r);
+}
 
 /* =============== Filters =============== */
 document.querySelectorAll("#segBook button").forEach(b => b.addEventListener("click", () => {
   document.querySelectorAll("#segBook button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
   book = b.dataset.v; fundIdx = 0;
   renderPills(); renderAll();
+}));
+document.querySelectorAll("#segAlloc button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll("#segAlloc button").forEach(x => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  allocView = b.dataset.v;
+  renderAlloc(currentSeries);
 }));
 
 function renderPills() {
@@ -368,12 +560,12 @@ function renderPills() {
 }
 
 /* =============== Fund header & KPIs =============== */
-function renderHead(s) {
+function renderHead() {
   const f = fund();
   const h = document.getElementById("fundHead");
   h.textContent = "";
   const nm = el("span", "name", f.name + " ");
-  const bd = el("span", "badge", f.type); nm.appendChild(bd);
+  nm.appendChild(el("span", "badge", f.type));
   h.appendChild(nm);
   [["Code", f.code], ["Benchmark", f.bench], ["Inception", f.incep], ["Base currency", f.ccy],
    ["Book", book === "mandates" ? "Segregated mandate" : "Wholesale fund"]]
@@ -407,7 +599,7 @@ function renderKpis(s) {
   });
 }
 
-/* =============== Line chart: cumulative return vs benchmark =============== */
+/* =============== Line chart =============== */
 function renderLine(s) {
   const svg = document.getElementById("lineChart");
   const tip = document.getElementById("lineTip");
@@ -442,11 +634,10 @@ function renderLine(s) {
   svg.appendChild(sv("path", { d: pathOf(bench), fill: "none", stroke: css("--context"), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
   const y0 = y(Math.max(ymin, 0));
   svg.appendChild(sv("path", { d: pathOf(port) + ` L ${x(11).toFixed(1)} ${y0} L ${x(0).toFixed(1)} ${y0} Z`, fill: css("--wash"), stroke: "none" }));
-  svg.appendChild(sv("path", { d: pathOf(port), fill: "none", stroke: css("--series-1"), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+  svg.appendChild(sv("path", { d: pathOf(port), fill: "none", stroke: css("--slot-1"), "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }));
 
-  // end markers + labels with leader-free separation (offset if converging)
   const ends = [
-    { v: port[11], col: css("--series-1"), name: "Fund" },
+    { v: port[11], col: css("--slot-1"), name: "Fund" },
     { v: bench[11], col: css("--context"), name: "Bmk" }
   ];
   let ly = ends.map(e => y(e.v));
@@ -470,13 +661,8 @@ function renderLine(s) {
     cross.setAttribute("visibility", "visible");
     tip.textContent = "";
     tip.appendChild(el("div", "tdate", MONTHS[i]));
-    [["Fund", port[i], css("--series-1")], ["Benchmark", bench[i], css("--context")]].forEach(([n, v, c]) => {
-      const r = el("div", "row");
-      const k = el("span", "k"); k.style.borderTopColor = c; r.appendChild(k);
-      r.appendChild(el("span", "n", n));
-      r.appendChild(el("span", "v", fmtPct(v)));
-      tip.appendChild(r);
-    });
+    tipRow(tip, "Fund", fmtPct(port[i]), css("--slot-1"));
+    tipRow(tip, "Benchmark", fmtPct(bench[i]), css("--context"));
     tip.style.display = "block";
     const left = (x(i) / W) * box.width;
     tip.style.left = Math.min(Math.max(left + 12, 0), box.width - tip.offsetWidth - 4) + "px";
@@ -485,16 +671,23 @@ function renderLine(s) {
   hit.addEventListener("pointerleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
 }
 
-/* =============== Asset allocation: stacked bar + table =============== */
-function renderAlloc() {
+/* =============== Asset allocation: 4 views, stacked bar + value table =============== */
+const VIEW_LABEL = { type: "asset type", secClass: "security class", currency: "currency", geo: "geography" };
+function renderAlloc(s) {
   const f = fund();
   const svg = document.getElementById("allocChart");
   const tip = document.getElementById("allocTip");
   const leg = document.getElementById("allocLegend");
   const tbl = document.getElementById("allocTable");
   svg.textContent = ""; leg.textContent = ""; tbl.textContent = "";
+  const nav = s.aum[11];
+  document.getElementById("allocCap").textContent =
+    "By " + VIEW_LABEL[allocView] + " — % of portfolio and value (" + f.ccy + "), latest month-end, sample data";
 
-  const rows = CLASSES.map((c, i) => ({ ...c, w: f.alloc[i] })).filter(r => r.w > 0);
+  const raw = f.alloc[allocView];
+  const total = raw.reduce((a, r) => a + r[1], 0);
+  const rows = raw.map(([name, w], i) => ({ name, w: (w / total) * 100, color: SLOTS[i % SLOTS.length] }));
+
   rows.forEach(r => {
     const k = el("span", "key");
     const sw = el("span", "sw"); sw.style.background = css(r.color); k.appendChild(sw);
@@ -502,25 +695,21 @@ function renderAlloc() {
     leg.appendChild(k);
   });
 
-  const W = svg.clientWidth || 480, H = 56, bh = 22, top = 10;
+  const W = svg.clientWidth || 1000, H = 56, bh = 22, top = 10;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const gap = 2; let cx = 0;
   rows.forEach((r, idx) => {
     const w = (r.w / 100) * (W - gap * (rows.length - 1));
     const isFirst = idx === 0, isLast = idx === rows.length - 1;
-    const rx = 4;
-    // rounded only at the two extreme ends of the whole bar
-    const p = roundedRect(cx, top, w, bh, isFirst ? rx : 0, isLast ? rx : 0);
-    const seg = sv("path", { d: p, fill: css(r.color) });
+    const seg = sv("path", { d: roundedRect(cx, top, w, bh, isFirst ? 4 : 0, isLast ? 4 : 0), fill: css(r.color) });
     svg.appendChild(seg);
-    // in-segment % label only when it fits comfortably
     if (w > 52) {
       const t = sv("text", {
         x: cx + w / 2, y: top + bh / 2 + 4, "text-anchor": "middle",
         "font-size": 11.5, "font-weight": 650,
-        fill: r.color === "--series-3" ? "#0b0b0b" : "#ffffff"
+        fill: r.color === "--slot-3" ? "#0b0b0b" : "#ffffff"
       });
-      t.textContent = r.w + "%"; svg.appendChild(t);
+      t.textContent = Math.round(r.w) + "%"; svg.appendChild(t);
     }
     const hit = sv("rect", { x: cx - gap / 2, y: 0, width: w + gap, height: H, fill: "transparent" });
     hit.addEventListener("pointermove", evt => {
@@ -528,11 +717,8 @@ function renderAlloc() {
       const box = svg.getBoundingClientRect();
       tip.textContent = "";
       tip.appendChild(el("div", "tdate", r.name));
-      const row = el("div", "row");
-      const k = el("span", "k"); k.style.borderTopColor = css(r.color); row.appendChild(k);
-      row.appendChild(el("span", "n", "Weight"));
-      row.appendChild(el("span", "v", r.w + "%"));
-      tip.appendChild(row);
+      tipRow(tip, "Weight", r.w.toFixed(1) + "%", css(r.color));
+      tipRow(tip, "Value", fmtMoney(nav * r.w / 100), css(r.color));
       tip.style.display = "block";
       tip.style.left = Math.min(evt.clientX - box.left + 12, box.width - tip.offsetWidth - 4) + "px";
       tip.style.top = "40px";
@@ -542,15 +728,16 @@ function renderAlloc() {
     cx += w + gap;
   });
 
-  // table twin
   const thead = el("thead"); const hr = el("tr");
-  ["Asset class", "Weight %"].forEach(h => hr.appendChild(el("th", null, h)));
+  [VIEW_LABEL[allocView][0].toUpperCase() + VIEW_LABEL[allocView].slice(1), "Weight %", "Value (" + f.ccy + ")"]
+    .forEach(h => hr.appendChild(el("th", null, h)));
   thead.appendChild(hr); tbl.appendChild(thead);
   const tb = el("tbody");
   rows.forEach(r => {
     const tr = el("tr");
     tr.appendChild(el("td", null, r.name));
     tr.appendChild(el("td", null, r.w.toFixed(1)));
+    tr.appendChild(el("td", null, fmtMoney(nav * r.w / 100)));
     tb.appendChild(tr);
   });
   tbl.appendChild(tb);
@@ -563,7 +750,52 @@ function roundedRect(x, y, w, h, rl, rr) {
     ` V ${y + rl}` + (rl ? ` Q ${x} ${y} ${x + rl} ${y}` : "") + " Z";
 }
 
-/* =============== AUM trend: columns =============== */
+/* =============== Contributors / detractors bars =============== */
+function renderContribCard(rows, svgId, tipId, capId, positive, maxAbs) {
+  document.getElementById(capId).textContent =
+    "Contribution to 12M return, bps, " + (positive ? "largest positive" : "largest negative") + " — sample data";
+  const svg = document.getElementById(svgId);
+  const tip = document.getElementById(tipId);
+  svg.textContent = "";
+  const W = svg.clientWidth || 520;
+  const rowH = 27, m = { t: 4, r: 66, b: 6, l: 190 };
+  const H = m.t + rows.length * rowH + m.b;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
+  const iw = W - m.l - m.r;
+  const col = positive ? css("--slot-1") : css("--series-neg");
+
+  rows.forEach((r, i) => {
+    const cy = m.t + i * rowH + rowH / 2;
+    const bw = Math.max((Math.abs(r.bps) / maxAbs) * iw, 4), bh = 14, rx = 4;
+    const bar = sv("path", {
+      d: `M ${m.l} ${cy - bh/2} H ${m.l + bw - rx} Q ${m.l + bw} ${cy - bh/2} ${m.l + bw} ${cy - bh/2 + rx} V ${cy + bh/2 - rx} Q ${m.l + bw} ${cy + bh/2} ${m.l + bw - rx} ${cy + bh/2} H ${m.l} Z`,
+      fill: col
+    });
+    const nm = sv("text", { x: m.l - 8, y: cy + 4, "text-anchor": "end", "font-size": 12, fill: css("--text-primary") });
+    nm.textContent = r.name.length > 26 ? r.name.slice(0, 25) + "…" : r.name;
+    svg.appendChild(nm);
+    const vt = sv("text", { x: m.l + bw + 8, y: cy + 4, "font-size": 11.5, "font-weight": 650, fill: css("--text-primary") });
+    vt.textContent = fmtBps1(r.bps); svg.appendChild(vt);
+    svg.appendChild(bar);
+    const hit = sv("rect", { x: 0, y: cy - rowH / 2, width: W, height: rowH, fill: "transparent" });
+    hit.addEventListener("pointermove", evt => {
+      bar.setAttribute("opacity", "0.85");
+      const box = svg.getBoundingClientRect();
+      tip.textContent = "";
+      tip.appendChild(el("div", "tdate", r.name));
+      tipRow(tip, "Contribution (12M)", fmtBps1(r.bps), col);
+      tipRow(tip, r.country, r.secClass, css("--baseline"));
+      tip.style.display = "block";
+      tip.style.left = Math.min(evt.clientX - box.left + 12, box.width - tip.offsetWidth - 4) + "px";
+      tip.style.top = Math.max((cy * (box.height / H)) - 40, 0) + "px";
+    });
+    hit.addEventListener("pointerleave", () => { bar.removeAttribute("opacity"); tip.style.display = "none"; });
+    svg.appendChild(hit);
+  });
+}
+
+/* =============== AUM trend =============== */
 function renderAum(s) {
   const f = fund();
   const svg = document.getElementById("aumChart");
@@ -580,7 +812,6 @@ function renderAum(s) {
   const y = v => m.t + ih - (v / maxV) * ih;
   const slot = iw / 12, bw = Math.min(24, slot - 8);
 
-  // clean ticks
   const tickStep = niceStep(maxV / 3);
   for (let v = 0; v <= maxV; v += tickStep) {
     svg.appendChild(sv("line", { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: css("--grid"), "stroke-width": 1 }));
@@ -590,17 +821,17 @@ function renderAum(s) {
 
   s.aum.forEach((v, i) => {
     const cx = m.l + slot * i + slot / 2;
-    const h = Math.max(y(0) - y(v), 4), rx = 4;
+    const rx = 4;
     const bar = sv("path", {
       d: `M ${cx - bw/2} ${y(0)} V ${y(v) + rx} Q ${cx - bw/2} ${y(v)} ${cx - bw/2 + rx} ${y(v)} H ${cx + bw/2 - rx} Q ${cx + bw/2} ${y(v)} ${cx + bw/2} ${y(v) + rx} V ${y(0)} Z`,
-      fill: css("--series-1")
+      fill: css("--slot-1")
     });
     svg.appendChild(bar);
     if (i % 3 === 1) {
       const t = sv("text", { x: cx, y: H - 8, "text-anchor": "middle", "font-size": 11, fill: css("--text-muted") });
       t.textContent = MONTHS[i]; svg.appendChild(t);
     }
-    if (i === 11) { // selective direct label on the latest bar
+    if (i === 11) {
       const t = sv("text", { x: cx, y: y(v) - 6, "text-anchor": "middle", "font-size": 11.5, "font-weight": 650, fill: css("--text-primary") });
       t.textContent = fmtMoney(v); svg.appendChild(t);
     }
@@ -610,11 +841,7 @@ function renderAum(s) {
       const box = svg.getBoundingClientRect();
       tip.textContent = "";
       tip.appendChild(el("div", "tdate", MONTHS[i]));
-      const row = el("div", "row");
-      const k = el("span", "k"); k.style.borderTopColor = css("--series-1"); row.appendChild(k);
-      row.appendChild(el("span", "n", "Closing AUM"));
-      row.appendChild(el("span", "v", fmtMoney(v)));
-      tip.appendChild(row);
+      tipRow(tip, "Closing AUM", fmtMoney(v), css("--slot-1"));
       tip.style.display = "block";
       tip.style.left = Math.min(evt.clientX - box.left + 12, box.width - tip.offsetWidth - 4) + "px";
       tip.style.top = "14px";
@@ -630,20 +857,37 @@ function niceStep(raw) {
 }
 
 /* =============== Tables =============== */
-function renderHoldings() {
+function renderHoldings(pos, s) {
   const f = fund();
   const t = document.getElementById("holdTable");
   t.textContent = "";
+  document.getElementById("holdCap").textContent =
+    "Largest positions with country and security class — weight % of portfolio and value (" + f.ccy + "), latest month-end, sample data";
   const thead = el("thead"); const hr = el("tr");
-  ["Holding", "Weight %"].forEach(h => hr.appendChild(el("th", null, h)));
+  [["#", ""], ["Holding", "l"], ["Country", "l"], ["Security class", "l"], ["Weight %", ""], ["Value (" + f.ccy + ")", ""]]
+    .forEach(([h, cls]) => { const th = el("th", cls || null, h); hr.appendChild(th); });
   thead.appendChild(hr); t.appendChild(thead);
   const tb = el("tbody");
-  HOLDINGS[f.hold].forEach(([n, w]) => {
+  const nav = s.aum[11];
+  pos.holdings.forEach((r, i) => {
     const tr = el("tr");
-    tr.appendChild(el("td", null, n));
-    tr.appendChild(el("td", null, w.toFixed(1)));
+    tr.appendChild(el("td", null, String(i + 1)));
+    tr.appendChild(el("td", "l", r.name));
+    tr.appendChild(el("td", "l", r.country));
+    tr.appendChild(el("td", "l", r.secClass));
+    tr.appendChild(el("td", null, r.weight.toFixed(1)));
+    tr.appendChild(el("td", null, fmtMoney(nav * r.weight / 100)));
     tb.appendChild(tr);
   });
+  // total row
+  const totW = pos.holdings.reduce((a, r) => a + r.weight, 0);
+  const tr = el("tr");
+  tr.appendChild(el("td", null, ""));
+  const lbl = el("td", "l", "Top 10 total"); lbl.style.fontWeight = "650"; tr.appendChild(lbl);
+  tr.appendChild(el("td", "l", "")); tr.appendChild(el("td", "l", ""));
+  tr.appendChild(el("td", null, totW.toFixed(1)));
+  tr.appendChild(el("td", null, fmtMoney(nav * totW / 100)));
+  tb.appendChild(tr);
   t.appendChild(tb);
 }
 
@@ -669,9 +913,22 @@ function renderPerf(s) {
 }
 
 /* =============== Render all =============== */
+let currentSeries = null;
 function renderAll() {
-  const s = series(fund());
-  renderHead(s); renderKpis(s); renderLine(s); renderAlloc(); renderAum(s); renderHoldings(); renderPerf(s);
+  const f = fund();
+  currentSeries = series(f);
+  const pos = positions(f);
+  renderHead(); renderKpis(currentSeries); renderLine(currentSeries);
+  renderAlloc(currentSeries);
+  // common scale across both contribution cards so bar lengths compare honestly
+  const maxAbs = Math.max(
+    ...pos.contributors.map(r => Math.abs(r.bps)),
+    ...pos.detractors.map(r => Math.abs(r.bps)), 1
+  ) * 1.05;
+  renderContribCard(pos.contributors, "contribChart", "contribTip", "contribCap", true, maxAbs);
+  renderContribCard(pos.detractors, "detractChart", "detractTip", "detractCap", false, maxAbs);
+  renderHoldings(pos, currentSeries);
+  renderAum(currentSeries); renderPerf(currentSeries);
 }
 renderPills();
 renderAll();
